@@ -88,14 +88,15 @@ export function optics(renderer,scene,cam,S){
  function update(level,eye,t){
    const wet=S.WU.wet.value;
    U.rainTime.value=t;U.uStreet.value=level>0?1:0;
-   U.reflectMix.value=0;
+   U.reflectMix.value=0;S.riverMix.value=0;
    if(level===0)return;
    const day=S.SKY.day.value,shade=S.WU.night.value;
    const key=[day,shade,S.se,S.SKY.ph.value,S.live.size,level].join('.');
    const move=(eye.x-last.x)**2+(eye.z-last.z)**2;
    const newLight=was!==key;
    const renew=move>(mobile&&level<2?8:1.5)||newLight||dirty;
-   const mirrorOn=wet>.065&&(level===2||!mobile||S.WU.wet.value>.56);
+   const river=level===2||!mobile?S.waterPlane(eye.x,eye.z):null;
+   const mirrorOn=river!==null||wet>.065&&(level===2||!mobile||S.WU.wet.value>.56);
    if(!renew&&!mirrorOn)return;
    const restore=renderer.shadowMap.autoUpdate;
    renderer.shadowMap.autoUpdate=false;
@@ -116,20 +117,30 @@ export function optics(renderer,scene,cam,S){
     if(mobile&&level===1&&mark>=0&&t>=mark&&t-mark<.06&&Math.abs(cam.quaternion.dot(mirror.userData.q))>.9998){
       U.reflectMix.value=.84;return
     }
-    mark=t;cam.updateMatrixWorld();const height=S.floor(eye.x,eye.z)+.06;U.mirrorY.value=height;
+    mark=t;cam.updateMatrixWorld();const height=river??(S.floor(eye.x,eye.z)+.06);U.mirrorY.value=height;
     mirror.position.copy(cam.position);mirror.position.y=2*height-cam.position.y;
     cam.getWorldDirection(v);v.y=-v.y;up.set(0,1,0).applyQuaternion(cam.quaternion);up.y=-up.y;
     mirror.up.copy(up);mirror.lookAt(v.add(mirror.position));mirror.userData.q=cam.quaternion.clone();
     mirror.projectionMatrix.copy(cam.projectionMatrix);mirror.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
-    mirror.updateMatrixWorld();U.mirrorVP.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);
+    mirror.updateMatrixWorld();
+    if(river!==null){
+     const plane=new T.Plane(new T.Vector3(0,1,0),-height+.06).applyMatrix4(mirror.matrixWorldInverse)
+     const a=new T.Vector4(...plane.normal.toArray(),plane.constant)
+     const q=new T.Vector4(Math.sign(a.x),Math.sign(a.y),1,1).applyMatrix4(mirror.projectionMatrixInverse)
+     a.multiplyScalar(2/a.dot(q))
+     const e=mirror.projectionMatrix.elements
+     e[2]=a.x;e[6]=a.y;e[10]=a.z+1;e[14]=a.w
+     mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert()
+    }
+    U.mirrorVP.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);
     renderer.setRenderTarget(mrt);renderer.setClearColor(scene.fog.color,1);
     // 同じ光源を使い、道路を非表示にして自己参照と反射面の突き抜けを防ぐ。
     const masked=[];
     scene.traverseVisible(o=>{
-      if(o.material?.userData.floor||o.userData?.noReflection||o.isPoints&&o.frustumCulled===false){masked.push(o);o.visible=false}
+      if(o.material?.userData.noWater||o.material?.userData.floor||o.userData?.noReflection||o.isPoints&&o.frustumCulled===false){masked.push(o);o.visible=false}
     });
     try{renderer.render(scene,mirror)}finally{for(const o of masked)o.visible=true}
-    U.puddle.value=mrt.texture;U.reflectMix.value=mobile?.87:1;
+    U.puddle.value=mrt.texture;if(river!==null)S.riverMix.value=1;else U.reflectMix.value=mobile?.87:1;
    }finally{
     renderer.setRenderTarget(target);renderer.setClearColor(clear,oldA);renderer.shadowMap.autoUpdate=restore;
    }

@@ -8,7 +8,7 @@ addEventListener('beforeinstallprompt',e=>{if(alone||!$('#load'))return;e.preven
  b.style.cssText='justify-self:center;min-height:48px;padding:0 22px;border-radius:10px;background:#0f7a4d;border:2px solid #fff;font-weight:700';line.replaceChildren(b);if(!line.isConnected)$('#load').append(line);
  b.onclick=async()=>{b.disabled=true;await e.prompt();await e.userChoice.catch(()=>{});line.remove()}});
 const note=document.createElement('p'),check=document.createElement('button'),row=document.createElement('div');
-row.className='opt';row.style.alignItems='center';check.textContent='更新を確認';row.append(check,note);$('#menu header').after(row);
+check.id="updateCheck";row.className='opt';row.style.alignItems='center';check.textContent='更新を確認';row.append(check,note);$('#menu header').after(row);
 const say=t=>{note.textContent=t};note.setAttribute('role','status');check.disabled=true;
 const sw=navigator.serviceWorker;
 // 前に開いた時に受け取っておいた新しい版があれば、街を読みこむ前に切り替えて開き直す
@@ -19,7 +19,7 @@ async function store(){
  // 最初は街の読みこみを優先し、終わってから残りをスマホに保存する
  while(getComputedStyle($('#go')||document.body).display==='none'&&!$('#err')?.textContent)await new Promise(r=>setTimeout(r,500));
  const first=!sw.controller;
- const ready=()=>{check.disabled=false;check.textContent='最新版に切り替える';say('保存完了。切り替えると駅前からスタートします')};
+ const ready=()=>{check.disabled=false;check.textContent='最新版に切り替える';say('保存完了。切り替えても、つづきから遊べます')};
  say(first?'街をスマホに保存しています':'保存した街を使用中');
  sw.addEventListener('message',e=>{const n=e.data?.left;if(n!==undefined)say(n?'保存中　残り'+n+'件':'保存の仕上げ中')});
  const reg=await sw.getRegistration()||await sw.register('sw.js',{updateViaCache:'none'});

@@ -62,11 +62,11 @@ export function navigation({S,D,scene,P,C,walks,menu,list,big,say,found,store}){
  }
  function go(i,tour=false){
   if(!tour)reset();
-  target=D.pl[i];if(!target)return;
+  target=Array.isArray(i)?i:D.pl[i];if(!target)return;
   $('msg').classList.remove('on');menu(false);if(make())tick(0,true);
  }
  function arrive(){
-  const name=target[0];found[name]=1;store.set('found',found);
+  const name=target[0];if(D.pl.includes(target)){found[name]=1;store.set('found',found)}
   if(queue.length){
    const id=queue.shift();leg++;target=D.pl[id];say(name+' に到着','次は '+target[0]);if(make())tick(0,true);
   }else{const t=title;reset();say(t?t+' 走破！':name+' 付近に到着',t?'最後の目的地　'+name:'案内を終了しました')}

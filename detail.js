@@ -34,9 +34,9 @@ export function detail({S,H,scene,EM,obox,quad,gbf,lin,near,roadD,crossD,inB,inP
  // ---- 住宅
  // L=壁の一覧 [a,b,下,上,階数,絵の番号,間口の数,玄関の面か]
  function windows(L,sd,r){const k0=hs(sd,4,2)<.45?0:hs(sd,4,3)<.5?1:2,c=FR[k0],hood=r()<.42,hc=r()<.5?DARK:lin(190,186,176);
-  for(const[a,b,y0,y1,f,of,N,dr]of L){if(!N)continue;const l=Math.hypot(b[0]-a[0],b[1]-a[1]),u=(b[0]-a[0])/l,v=(b[1]-a[1])/l,nx=v,nz=-u,sx=l/N/2.7,sy=(y1-y0)/f/2.75;
+  for(const[a,b,y0,y1,f,of,N,dr,st]of L){if(!N)continue;const l=Math.hypot(b[0]-a[0],b[1]-a[1]),u=(b[0]-a[0])/l,v=(b[1]-a[1])/l,nx=v,nz=-u,sx=l/N/2.7,sy=(y1-y0)/f/2.75;
    for(let j=0;j<N;j++)for(let fl=0;fl<f;fl++){const lb=of+j,h=hs(lb*1.7+.5,fl*1.7+.5,sd*1.7+.5);let O=null,K=1;
-    if(dr&&lb===32&&!fl)continue;
+    if((dr&&lb===32||st)&&!fl)continue;
     if([.27,.46,.5,.62,.68,.72,.76].some(q=>Math.abs(h-q)<.006))continue;
     if(!fl){if(h<.27)O=[.48,.32,2.2,2.34];else if(h<.5)O=[.5,1.12,2.18,2.24];else if(h<.68){O=[.95,1.4,1.72,2.14];K=2}else if(h<.76)O=[1.15,.75,1.52,2.2]}
     else if(h<.46)O=[.5,.92,2.18,2.08];else if(h<.62)O=[.95,1.2,1.75,2];else if(h<.72)O=[1.15,.7,1.52,2.05];

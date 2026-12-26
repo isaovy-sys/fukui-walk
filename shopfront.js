@@ -28,10 +28,10 @@ export function shops(S,EM,gbf,obox,H,roadD){
  });
  const map=tex(c,true,false),m=EM.shopfront=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffe5c2,emissiveIntensity:0,roughness:.52,side:T.DoubleSide});
  S.night.push(m);
- return (p,ty,seed)=>{
+ return (p,ty,seed,skip)=>{
   for(let i=0;i<p.length;i++){
    const [x,z]=p[i],[X,Z]=p[(i+1)%p.length],l=Math.hypot(X-x,Z-z);if(l<4||l>40)continue;
-   const u=(X-x)/l,v=(Z-z)/l,a=(x+X)/2,b=(z+Z)/2;
+   const u=(X-x)/l,v=(Z-z)/l,a=(x+X)/2,b=(z+Z)/2;if(skip?.(a,b))continue;
    if(roadD(a,b)<.65||roadD(a+v*4,b-u*4)>1.05)continue;
    const n=Math.max(1,Math.round(l/6.3)),w=l/n-.29;
    for(let j=0;j<n;j++){

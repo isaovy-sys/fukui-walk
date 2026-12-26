@@ -1,0 +1,57 @@
+// 操作中の設定は端末ごとに保持する。
+export function options(store){
+ const prefs={}
+ const rows=[
+ ['limit','最高速度',[80,120,160,200,240].map(v=>[v,v+' km/h']),160],
+ ['collision','車の当たり判定',[[0,'すべて有効'],[1,'ほかの車を通過'],[2,'車と建物を通過']],0],
+ ['accel','加速',[[.75,'ゆったり'],[1,'標準'],[1.65,'スポーツ']],1],
+ ['steer','ハンドル感度',[[.7,'おだやか'],[1,'標準'],[1.25,'機敏']],1],
+ ['q','画質',[[0,'軽い'],[1,'ふつう'],[2,'きれい']],2],
+ ['snd','効果音',[[1,'あり'],[0,'なし']],1]
+ ]
+ for(const [k,,choices,d] of rows){
+  const v=store.get(k,d)
+  prefs[k]=choices.some(([a])=>a===v)?v:d
+ }
+ const box=document.getElementById('settings')
+ return {prefs,bind({pause,change,read}){
+  for(const [k,label,choices] of rows){
+   const el=document.createElement('label'),select=document.createElement('select')
+   select.name=k
+   for(const [value,title] of choices)select.add(new Option(title,value))
+   select.onchange=()=>{prefs[k]=+select.value;store.set(k,prefs[k]);change(k,prefs[k])}
+   el.append(label,select);box.querySelector('section').append(el)
+  }
+  const update=box.querySelector('footer')
+  if(location.hostname==='appassets.androidplatform.net'){
+   const link=document.createElement('a')
+   link.href='#'
+   link.textContent='最新版を開く'
+   update.append(link,'Google ドライブからダウンロードして上書き更新')
+  }else{
+   const button=document.createElement('button')
+   button.onclick=()=>{
+    const source=document.getElementById('updateCheck')
+    if(source)source.click()
+    else location.reload()
+   }
+   const sync=()=>{
+    const source=document.getElementById('updateCheck')
+    button.textContent=source?.textContent||'再読み込み'
+    button.disabled=!!source?.disabled
+    status.textContent=source?.nextElementSibling?.textContent||''
+   }
+   const status=document.createElement('span')
+   update.append(button,status)
+   new MutationObserver(sync).observe(document.querySelector('#menu header').parentElement,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['disabled']})
+   sync()
+  }
+  document.getElementById('gear').onclick=()=>{
+   Object.assign(prefs,read())
+   for(const el of box.querySelectorAll('select'))el.value=prefs[el.name]
+   pause(true);box.showModal()
+  }
+  box.querySelector('button').onclick=()=>box.close()
+  box.onclose=()=>pause(false)
+ }}
+}

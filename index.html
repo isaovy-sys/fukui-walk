@@ -59,12 +59,41 @@ details{font-size:13px;margin-top:8px}summary{cursor:pointer;min-height:44px;dis
 #tourBox{padding:10px 0}#tourBox summary{font-weight:700;color:#ffde67;cursor:pointer}#courses{margin:10px 0 0}
 #menu header{position:sticky;top:0;background:#0b2a5c;z-index:2;padding:5px 0}
 @media(orientation:landscape){#guide{max-width:25vw;padding:5px 7px;gap:4px}#turn{font-size:22px}#action{font-size:14px}#goal{font-size:11px}}
+#gear{right:calc(84px + var(--sr));top:calc(142px + var(--st));width:52px;height:52px;font-size:14px}
+@media(max-height:430px){#gear{top:calc(14px + var(--st));right:calc(179px + var(--sr))}}
+#settings{margin:auto;width:min(92vw,440px);max-height:84vh;max-height:84dvh;background:#102e50;color:white;border:1px solid #7696b5;border-radius:17px;padding:0 18px 17px;overflow:auto;overscroll-behavior:contain}
+#settings,#settings *{touch-action:pan-y}
+#settings::backdrop{background:#061625a8}
+#settings header,#settings label{display:flex;align-items:center;gap:8px;min-height:55px;border-bottom:1px solid #ffffff25;font-weight:bold;font-size:15px}
+#settings header{position:sticky;top:0;background:#102e50;font-size:21px;z-index:1;padding:10px 0}
+#settings select,#settings button,#settings a{border-radius:8px;background:#21486d;color:white;font-size:16px;min-height:41px;border:1px solid #7393ae;padding:8px}
+#settings select{width:53%;margin-left:auto}#settings header button{margin-left:auto}
+#settings small,#settings p,#settings footer{font-size:13px;color:#cedeee;line-height:1.55}
+#settings footer{display:grid;gap:6px}#settings a,#settings footer button{text-align:center;background:#007561;text-decoration:none;font-weight:bold}
+#menu h2{font-size:17px;margin:16px 0 8px}
+#mapBox{position:relative;margin:12px 0 6px}#mapBox #big{margin:0;aspect-ratio:1.25;max-height:64vh;touch-action:none}
+#mapBox.full{position:fixed;inset:0;margin:0;z-index:5;background:#0b2a5c;padding:var(--st) var(--sr) var(--sb) var(--sl)}#mapBox.full #big{width:100%;height:100%;max-height:none;aspect-ratio:auto;border:0;border-radius:0}
+#mapBtn{position:absolute;right:8px;top:8px;display:grid;gap:6px}#mapBox.full #mapBtn{right:calc(12px + var(--sr));top:calc(12px + var(--st))}
+#mapBtn button{min-width:56px;height:44px;border-radius:9px;background:#0b2a5ce8;border:2px solid #fff;font-size:13px;font-weight:700;padding:0 6px}#mapIn,#mapOut{font-size:22px!important}
+@media(max-height:430px){#mapBtn{grid-template-columns:1fr 1fr}}
+#mapInfo{position:absolute;left:8px;right:8px;bottom:8px;display:flex;align-items:center;gap:10px;background:#0b2a5cf2;border:2px solid #fff;border-radius:10px;padding:8px 10px}#mapInfo[hidden],#move[hidden]{display:none}#mapBox.full #mapInfo{left:calc(12px + var(--sl));right:calc(12px + var(--sr));bottom:calc(12px + var(--sb))}
+#mapInfo span{flex:1;min-width:0}#mapInfo b,#mapInfo small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mapInfo button{background:#0f7a4d;border:2px solid #fff;border-radius:8px;min-height:46px;padding:0 14px;font-weight:700}
+#saves{display:grid;gap:8px}#saves>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#0c3676;border:2px solid #ffffff70;border-radius:9px;padding:9px 12px}#saves>div>div{flex:1 1 210px;min-width:0}#saves b,#saves small{display:block}#saves small{font-size:13px;font-weight:500;opacity:.9}
+#saves span{display:flex;gap:6px;flex-wrap:wrap}#saves button{min-height:44px;padding:0 12px;border-radius:8px;background:#21486d;border:1px solid #ffffff90;touch-action:manipulation}#saves .go{background:#0f7a4d}#saves .sure{background:#ad2c22}#saveMsg{min-height:20px;color:#ffe27a}
+#go small{display:block;font-size:14px;font-weight:600}#fresh{display:none;background:#0b2a5c;border:2px solid #fff;border-radius:10px;min-height:52px;padding:0 24px;margin:auto}#move{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#0b2a5cf5;font-size:19px;font-weight:700;text-align:center;padding:24px}
 </style>
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script></head>
 <body class="wait"><canvas id="c"></canvas>
 <div id="guide" class="sign hud" hidden><span id="turn"></span><div><b id="action"></b><span id="goal"></span></div></div>
 <div id="top" class="sign hud"><div id="road">福井駅前</div><div id="near"></div></div>
 <button id="map" class="hud" aria-label="地図と行き先を開く"><canvas width="232" height="232"></canvas></button>
+<button id="gear" class="r hud" aria-label="設定">設定</button>
+<dialog id="settings" aria-label="設定">
+<header>設定 <small>1.4</small><button>もどる</button></header>
+<section></section>
+<p>設定は自動保存されます。水辺と地図の外には進めません。</p>
+<footer></footer>
+</dialog>
 <button id="tm" class="r hud" aria-label="季節と天気">春<br>昼</button>
 <div id="sky" class="hud"><div><span>季節</span><button data-se="0">春</button><button data-se="1">夏</button><button data-se="2">秋</button><button data-se="3">冬</button></div><div><span>天気</span><button data-we="0">晴れ</button><button data-we="1">くもり</button><button data-we="2">雨</button><button data-we="3">雪</button></div><div><span>時間</span><button data-ti="0">昼</button><button data-ti="1">夕</button><button data-ti="2">夜</button></div><div><span>音</span><button data-so="1">あり</button><button data-so="0">なし</button></div></div>
 <div id="mv">移動しています</div>
@@ -73,9 +102,9 @@ details{font-size:13px;margin-top:8px}summary{cursor:pointer;min-height:44px;dis
 <button id="gas" class="r hud cr">アクセル</button><button id="brk" class="r hud cr">ブレーキ<br>バック</button><button id="off" class="r hud cr">降りる</button><button id="view" class="r hud cr">運転席</button>
 <div id="spd" class="hud cr"><b>0</b> <span>km/h</span></div>
 <div id="msg" class="sign" role="status"></div>
-<div id="menu"><div><header><h1>どこへ行く？</h1><button id="close">もどる</button></header><div id="routeNow"></div><button id="routeOff" hidden>案内を終了</button><details id="tourBox"><summary>ドライブ・観光コースを選ぶ</summary><div class="opt" id="courses"></div></details><canvas id="big"></canvas><p id="cnt"></p><div id="categories" class="opt"></div><input type="search" id="findPlace" placeholder="行き先を検索" aria-label="行き先を検索"><ul id="pl"></ul>
+<div id="menu"><div><header><h1>どこへ行く？</h1><button id="close">もどる</button></header><div id="routeNow"></div><button id="routeOff" hidden>案内を終了</button><details id="tourBox"><summary>ドライブ・観光コースを選ぶ</summary><div class="opt" id="courses"></div></details><div id="mapBox"><canvas id="big"></canvas><div id="mapBtn"><button id="mapIn" aria-label="拡大">＋</button><button id="mapOut" aria-label="縮小">－</button><button id="mapHere">現在地</button><button id="mapAll">全体</button><button id="mapFull">大きく</button></div><div id="mapInfo" hidden><span><b></b><small></small></span><button>ここへ案内</button></div></div><h2>セーブ</h2><div id="saves"></div><p id="saveMsg" role="status"></p><h2>名所</h2><p id="cnt"></p><div id="categories" class="opt"></div><input type="search" id="findPlace" placeholder="行き先を検索" aria-label="行き先を検索"><ul id="pl"></ul>
 <h2 style="font-size:17px;margin:16px 0 8px">画質</h2><div class="opt" id="ql"><button data-q="0">軽い</button><button data-q="1">ふつう</button><button data-q="2">きれい</button></div>
 <p style="margin-top:16px">建物や道、線路、川、地形は地図をもとに再構成しました。信号の位置や点灯時間、店先の一部はゲーム用の推定です。福井駅、電車通り、片町、越前開発駅などは写真を手本に作りました。そのほかの建物の壁や窓、家の塀や車、人や音は想像で作っています。</p>
 <p>地図データ：© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap の協力者</a>（ODbL）／<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a>（全国最新写真・標高・ベクトルタイルを加工して作成）</p><details><summary>3Dモデル・素材の作者</summary><p>車・人・自販機など（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、Objaverse / Sketchfab より。軽くして色や形を加工）：Suzuki Carry Minivan＝ProPolyModels／Honda Acty Ha3＝mr.rip／Suzuki Swift＝CasacadeOperations／Mazda 3 Hatchback＝Antonis_zks／Mazda 3 Sedan＝Bandit.545／Nissan Leaf 2018＝yokada000／Toyota Prius＝AirplaneChef／Nissan Sylphy＝a0930582398／Toyota Crown＝fauziskecthfab／Mazda CX-5＝tnnv／Honda HRV＝timadrianh／Isuzu Erga Mio bus＝own.guest／Japanese Vending Machine＝filadog／Red Japanese Vending Machine・Aircon Units＝tokyo45otaku／Business Man＝manoeldarochadeoliveira／Asian Woman＝amirbaradaranstudios</p><p>空・壁・道の写真素材：<a href="https://polyhaven.com/">Poly Haven</a>（CC0）</p></details></div></div>
-<div id="load"><h1 class="sign">福井まちあるき<small>足羽山から福井駅、開発まで</small></h1><div><div id="bar"><i></i></div><p id="stp">読みこんでいます</p><p id="err"></p></div><button id="go">はじめる</button><p id="how"></p></div>
+<div id="move" role="status" hidden></div><div id="load"><h1 class="sign">福井まちあるき<small>足羽山から福井駅、開発まで</small></h1><div><div id="bar"><i></i></div><p id="stp">読みこんでいます</p><p id="err"></p></div><button id="go">はじめる</button><button id="fresh">福井駅からはじめる</button><p id="how"></p></div>
 <script type="module" src="app.js"></script></body></html>
