@@ -53,4 +53,4 @@ export function mapView({S,D,P,C,X0,Z0,X1,Z1,MS,img,guide,found}){
  const wide=v=>{box.classList.toggle('full',v);$('mapFull').textContent=v?'小さく':'大きく';ask()};$('mapFull').onclick=()=>wide(!box.classList.contains('full'));
  info.querySelector('button').onclick=()=>{const p=pick;choose(null);wide(false);guide().go(D.pl.includes(p)?D.pl.indexOf(p):p)};
  new ResizeObserver(()=>{if(shown)ask()}).observe(c);
- return{open(){shown=true;pt.clear();choose(null);if(!size())return;if(!s)s=Math.max(fit,.62);const F=me();cx=F.x;cz=F.z;draw()},close(){shown=false;wide(false);pt.clear();cells.clear()},redraw(){if(shown)ask()},get view(){return{cx,cz,s,fit,pick}},zoom,tap,here,all}}
+ return{open(){shown=true;pt.clear();choose(null);if(!size())return;if(!s)s=Math.max(fit,.62);const F=me();cx=F.x;cz=F.z;draw()},close(){shown=false;wide(false);pt.clear();cells.clear()},redraw(){if(shown)ask()},pan(a,b){cx+=a/s;cz+=b/s;ask()},center(){if(pick&&Math.hypot(X(pick[1])-w/2,Z(pick[2])-h/2)<80)info.querySelector('button').click();else tap(w/2,h/2)},get view(){return{cx,cz,s,fit,pick}},zoom,tap,here,all}}
