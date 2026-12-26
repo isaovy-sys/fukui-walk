@@ -1,4 +1,4 @@
-# 福井まちあるき
+# The福井
 
 足羽山から福井駅、開発までを歩きと車で動ける3Dゲームです。https://isaovy-sys.github.io/fukui-walk/
 

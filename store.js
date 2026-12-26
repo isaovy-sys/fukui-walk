@@ -1,6 +1,6 @@
 // 地図にある飲食店や商店を、種類ごとの店構えにする。一覧は stores.json（tools/stores.mjs で作る）。
 // 絵は1枚にまとめ、壁の前に薄い店先・ひさし・店名の板・のれん・ちょうちん・置き看板を足す
-import * as T from 'three';import {cv,tex,mobile} from './tex.js';
+import * as T from 'three';import {cv,tex,mobile} from './tex.js';import {chains,chainWall,which} from './chain.js';
 // 種類ごとの [壁, 腰壁, 枠, 奥の明かり, 窓の形, 戸の形, 店名の板の色と字の色（複数から選ぶ）, ひさし, のれん, ちょうちん, 置き看板]
 // 窓 L格子 G大きなガラス S小窓 F品物の棚 Tシャッター　戸 L格子戸 G自動ドア W木の扉　ひさし w木 c布 m板
 export const KIND=[
@@ -28,7 +28,7 @@ export async function stores({S,H,EM,obox,gbf,lin,roadD,inB,wx}){
  // 壁の真ん中の点から、そこが店かどうか（1 店舗兼住宅、2 平屋の店、0 ビルの店）
  S.shopAt=(x,z)=>{const i=Math.floor(x/2),j=Math.floor(z/2);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const q of at.get((i+a)*9999+j+b)||[])if(Math.abs(q[0]-x)<.3&&Math.abs(q[1]-z)<.3)return q;return null};
  // ---- 絵：1種類 1024×256（左半分が窓、右半分が入口）。幅3m×高さ2.6mとして描く
- const q=mobile?.75:1,c=cv(2048*q,2560*q),g=c.getContext('2d');g.scale(q,q);let s0=11;const r=()=>(s0=s0*16807%2147483647)/2147483647;
+ const q=mobile?.75:1,c=cv(2048*q,2560*q),g0=c.getContext('2d');let g=g0,s0=11;g.scale(q,q);const r=()=>(s0=s0*16807%2147483647)/2147483647;
  const JF='"Yu Gothic","Hiragino Sans","Noto Sans JP",sans-serif',MF='"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif';
  const R=(x,y,w,h,k)=>{g.fillStyle=k;g.fillRect(x,2.6-y-h,w,h)},C=(x,y,d,k)=>{g.fillStyle=k;g.beginPath();g.arc(x,2.6-y,d,0,7);g.fill()},mixc=(k,f)=>{const n=parseInt(k.slice(1),16);return`rgb(${[n>>16,n>>8&255,n&255].map(v=>Math.max(0,Math.min(255,v*f))|0)})`};
  const glow=(x,y,w,h,k)=>{const t=g.createLinearGradient(0,2.6-y-h,0,2.6-y);t.addColorStop(0,mixc(k,1.05));t.addColorStop(.45,mixc(k,.82));t.addColorStop(1,mixc(k,.42));g.fillStyle=t;g.fillRect(x,2.6-y-h,w,h)};
@@ -62,11 +62,15 @@ export async function stores({S,H,EM,obox,gbf,lin,roadD,inB,wx}){
  for(const[i,b,f,t]of[[11,'#cf2a1c','#fff4d8','酒'],[12,'#f6ecd2','#26201a','そば'],[13,'#d83a20','#fff4d8','味']]){g.save();g.translate(i*128,2304);const l=g.createLinearGradient(0,0,0,256);l.addColorStop(0,mixc(b,.7));l.addColorStop(.5,mixc(b,1.12));l.addColorStop(1,mixc(b,.7));g.fillStyle=l;g.fillRect(0,0,128,256);g.fillStyle='#0002';for(let y=26;y<236;y+=15)g.fillRect(0,y,128,3);g.fillStyle='#19130f';g.fillRect(0,0,128,22);g.fillRect(0,234,128,22);g.fillStyle=f;g.textAlign='center';g.textBaseline='middle';const n=[...t];n.forEach((s,j)=>{g.font=`900 ${n.length>1?72:92}px ${MF}`;g.fillText(s,64,128+(j-(n.length-1)/2)*80)});g.restore()}
  {g.save();g.translate(10*128,2304);g.beginPath();g.rect(0,0,128,256);g.clip();g.fillStyle='#f6f6f4';g.fillRect(0,0,128,256);for(let k=-2;k<9;k++)for(const[o,b]of[[0,'#c8242c'],[32,'#2450a0']]){g.fillStyle=b;g.beginPath();const y=k*64+o;g.moveTo(0,y);g.lineTo(128,y-70);g.lineTo(128,y-54);g.lineTo(0,y+16);g.fill()}g.restore()}
  const map=tex(c,true,false),m=EM.store=wx(new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffe6c4,emissiveIntensity:0,roughness:.5,side:T.DoubleSide}),.35,.2);S.night.push(m);
+ const CB=chains({S,EM,wx,lin,H,obox,gbf,api:{R,C,pane,mixc,use:v=>{g=v||g0}}});S.chainWall=chainWall;
+ // 同じ店が地図に2つ重なって入っている時は、1軒として壁いっぱいに作る
+ S.chainOne=sl=>{const M=new Map();for(let i=0;i<sl.length;i++){const s=sl[i],I=which(s[0],s[1],s[2]);if(I<0)continue;const k=I+','+s[1]+','+s[2],a=M.get(k);if(a){a.solo=(by.get(s[1]+','+s[2])?.size||0)<=2;sl.splice(i--,1)}else M.set(k,s)}};
  const W1=[1,1,1],key=(k,x,z)=>gbf(k+'|d|'+Math.floor(x/100)+'|'+Math.floor(z/100),x,z);
  const hash=(x,z)=>{let s=Math.abs(Math.round(x*53+z*197))%2147483000+1;s=s*16807%2147483647;return()=>(s=s*16807%2147483647)/2147483647};
  // 1軒ずつ。s = 地図の看板 [店名,x,z,外向き,横幅,高さ,…]。店名の板の場所を返す（看板の字は city.js が貼る）
  S.storeFront=s=>{const[n,x,z,nx,nz,l,HH,,u]=s,e=by.get(x+','+z),me=e?.get(u);if(!me)return null;
-  const N=Math.min(e.size,Math.max(1,Math.floor(l/3.3))),j=[...e.keys()].sort((a,b)=>a-b).indexOf(u);if(j>=N)return null;
+  const N=s.solo?1:Math.min(e.size,Math.max(1,Math.floor(l/3.3))),j=s.solo?0:[...e.keys()].sort((a,b)=>a-b).indexOf(u);if(j>=N)return null;
+  {const I=which(n,x,z,HH);if(I>=0)return CB(I,{name:n,x,z,nx,nz,sw:l/N,o:(j-(N-1)/2)*l/N,fl:me[1],HH,free:([X,Z])=>roadD(X,Z)>.3&&!inB(X,Z)})}
   const[K,fl]=me,D0=KIND[K],rr=hash(x+j*3,z),U=nz,V=-nx,sw=l/N,w=Math.min(sw-.16,fl===2?15:9.5),o=(j-(N-1)/2)*sw,P=(a,d)=>[x+U*(o+a)+nx*d,z+V*(o+a)+nz*d];
   let y=1e9;for(const a of[-w/2,0,w/2])y=Math.min(y,H(...P(a,.4)));const box=(k,a,d,ww,dd,A,B,col,bt=0)=>{const[X,Z]=P(a,d);obox(key(k,X,Z),X,Z,U,V,ww,dd,y+A,y+B,col,bt)},hx=k=>{const n=parseInt(k.slice(1),16);return lin(n>>16,n>>8&255,n&255)};
   const face=(a,b,A,B,d,px,py,pw,ph,d2=d)=>{const g=key('store',...P((a+b)/2,d)),v=(t,h,X,Y,q)=>{const[i,k]=P(t,q);return g.v(i,y+h,k,nx,0,nz,X/2048,1-Y/2560,W1)};g.q(v(a,A,px+1.5,py+ph-1.5,d),v(b,A,px+pw-1.5,py+ph-1.5,d),v(b,B,px+pw-1.5,py+1.5,d2),v(a,B,px+1.5,py+1.5,d2))};

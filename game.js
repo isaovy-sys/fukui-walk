@@ -1,5 +1,5 @@
 import {navigation} from './navigation.js';import {places} from './sights.js';import {mapView} from './map.js';import {saves,valid} from './save.js';let guide;
-// 福井まちあるき：操作・車・交通・画面表示
+// The福井：操作・車・交通・画面表示
 import * as T from 'three';import {optics} from './optics.js';import {finishing} from './finish.js';import {cockpit} from './cockpit.js';import {installSignals} from './crossings.js';import {build,inP,X0,X1,Z0,Z1} from './city.js';import {life} from './life.js';import {sound} from './sound.js';import {mobile,rnd} from './tex.js';import {SKY,SKYGL} from './wallm.js';import {train} from './models.js';import {fleet,pick,hue} from './cars.js';
 const $=i=>document.getElementById(i),body=document.body,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),wait=()=>new Promise(r=>setTimeout(r,0));
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('fukui-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('fukui-'+k,JSON.stringify(v))}catch{}}};
