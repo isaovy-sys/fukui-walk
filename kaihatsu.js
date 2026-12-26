@@ -116,6 +116,63 @@ export function district({S,H,scene,EM,near},{gbf,obox,wall,lin,quad,RM}){
  shop(2,'近新家具',1790,-2699.1,-.057,.998,17,12.1,'#134891','#ffffff');
  shop(3,'Audi 福井',2079.75,-2516.2,.945,.323,10,5.5,'#fbfbfb','#ad1023');
  shop(4,'福井トヨペット',2110.82,-2428,-1,0,10,9,'#116746','#ffffff');
+ // 道路から見えるガラス面と玄関。外周の実測点に合わせる
+ function frontage(x,z,X,Z,height,accent,door){
+  const len=Math.hypot(X-x,Z-z),dx=(X-x)/len,dz=(Z-z)/len,n= Math.ceil(len/2.3)
+  const p=(t,d)=>[x+dx*t+dz*d,z+dz*t-dx*d],y=H(...p(len/2,0))
+  const block=(t,d,w,l,b,h,col,key='plain')=>obox(gbf(key,x,z),...p(t,d),dx,dz,w,l,y+b,y+b+h,col,1)
+  wall('gls',p(.06,.12),p(len-.06,.12),y-.32,y+height,lin(183,210,216),{fl:1,sd:27})
+  for(let i=0;i<=n;i++)block(i*len/n,.24,i%4?.085:.24,.31,-.3,height+.3,grey)
+  for(let h of [.14,1.1,height-.93])block(len/2,.24,len,.19,h,.075,ivory)
+  block(len/2,.34,len,.77,height,.66,accent)
+  block(len/2,.44,len,.88,height+.66,.11,grey)
+  if(door){
+   block(door,.92,6.2,2.22,3.42,.32,dark)
+   block(door,2.04,6.2,.1,3.44,.26,accent)
+   block(door,1.82,5.84,.12,3.38,.04,ivory,'strip')
+   for(let s of [-1,1]){
+    block(door+s*2.8,1.68,.18,.18,-.15,3.6,grey)
+    block(door+s*.32,.41,.05,.14,.82,.82,ivory)
+   }
+  }
+ }
+ frontage(1585,-2586.1,1568.6,-2586.4,4.25,lin(211,83,31),8)
+ frontage(1497.4,-2521.4,1544.9,-2517.8,4.38,lin(244,179,25),23)
+ frontage(1797.3,-2699.3,1778.8,-2700.4,4.65,lin(32,68,131),9)
+ frontage(2082.5,-2522.9,2077.2,-2508.6,4.2,grey,7)
+ frontage(2110.5,-2431.8,2121.3,-2431.6,5,lin(18,104,82),5)
+ frontage(2110.2,-2423.6,2110.5,-2431.8,5,lin(18,104,82),0)
+ // 進入路を横切らないよう駐車区画の端に集約
+ rect(0,708,512,145,'#17458a');type('Ｐ  駐車場',256,781,87,'white',458)
+ rect(0,866,512,148,'#8b2028');type('入 口',256,940,82,'white',450)
+ rect(512,874,768,146,'#92202c');type('U S A　開発店',896,945,96,'#fff6db',708,true)
+ for(const j of [L*.25,L*.75]){
+  const [x,z]=pos(j,4.59)
+  face(x,z,Y+4.01,-v,u,5.8,1.06,514,876,764,142)
+  box(j,4.52,5.94,.11,3.43,1.11,dark)
+  for(let s of [-1,1]){
+   box(j+s*3.51,3.66,.24,.3,.04,4.3,grey)
+   box(j+s*2.28,2.07,.25,.31,.2,3.37,ivory)
+  }
+ }
+ for(const j of [1,L-1]){
+  const [x,z]=pos(j,16.95),y=H(x,z)
+  obox(G,x,z,u,v,.38,.42,y-.36,y+7.5,grey)
+  obox(G,x,z,u,v,.39,5.4,y+4.25,y+7.7,dark,1)
+  for(const s of [-1,1]){
+   face(x+s*u*.22,z+s*v*.22,y+6.86,s*u,s*v,5.26,1.48,2,710,508,141)
+   face(x+s*u*.22,z+s*v*.22,y+5.16,s*u,s*v,5.26,1.48,2,868,508,144)
+  }
+ }
+ for(let i=0;i<6;i++){
+  for(let t of [20,47,78]){
+   const [x,z]=pos(2+i*9.72+(i%2?.12:4.88),t),h=H(x,z)
+   if(i%2)continue
+   obox(G,x,z,u,v,.16,.16,h,h+6.1,grey)
+   obox(G,x,z,u,v,1.92,.4,h+6,h+6.2,dark,1)
+   obox(gbf('strip',x,z),x,z,u,v,1.8,.34,h+5.93,h+6,ivory,1)
+  }
+ }
  const map=tex(atlas,true,false),mat=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xfff8e8,emissiveIntensity:0,roughness:.65,alphaTest:.4});
  S.signM.push(mat);
  for(const [x,z,p]of plates){const m=new T.Mesh(p,mat);m.receiveShadow=true;scene.add(m);S.lod.push([m,x,z,390])}

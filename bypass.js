@@ -1,5 +1,11 @@
 // 国道8号の本線と側道。地図の接続点は残し、接続点の前後だけ走行帯を広げる。
+import {mallRoads} from './fair.js'
 const norm=Math.hypot;
+function smooth(x){x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)}
+export function slip(r,t){
+ const d=r.join.end?r.L.at(-1)-t:t
+ return r.join.north?1.875*(1-smooth(d/58)):1.85*Math.max(0,1-d/6)
+}
 // 開発店西側。d は北端から南へ、t は西の駐車場へ進む距離。
 const length=Math.hypot(3.5,51.4),ux=3.5/length,uz=51.4/length;
 export const west=(d,t=0)=>[1701.9+d*ux-t*uz,-2639.8+d*uz+t*ux];
@@ -32,7 +38,9 @@ function driveway(roads,nodes){
  if(a!=null&&b!=null)roads.push({c:7,o:0,w:7.2,l:2,b:0,n:'',lot:true,i:[a,...[2,26,51].map(d=>nodes.push(west(d,12))-1),b]})
 }
 export function prepare(roads,nodes){
- driveway(roads,nodes);
+ driveway(roads,nodes);mallRoads(roads,nodes);
+ const entrance=nodes.findIndex(([x,z])=>x===2066.6&&z===-4051.8)
+ if(entrance>=0)roads.push({c:7,o:0,w:6.4,l:2,b:0,n:'',lot:true,i:[entrance,...[[2066,-4065],[2065,-4083],[2062,-4088],[2035,-4089]].map(p=>nodes.push(p)-1)]});
  const main=new Map();
  for(const r of roads)if(r.n==='国道8号'&&r.o){
    r.eight=true;r.merges=[];
@@ -64,14 +72,16 @@ export function prepare(roads,nodes){
      const x=A[0]+(B[0]-A[0])*k/cnt,z=A[1]+(B[1]-A[1])*k/cnt;
      const s=((x-t[0])*u+(z-t[1])*v)*d,orig=(x-t[0])*v-(z-t[1])*u;
      if(s>0&&s<110&&length<110&&i<src.length-1){
-      const f=Math.min(1,s/50),g=Math.max(0,(s-54)/56),offset=(1-g*g*(3-2*g))*(1.85+3.55*f*f*(3-2*f))+g*g*(3-2*g)*orig;
+      const f=Math.min(1,s/74),g=Math.max(0,(s-74)/36)
+      const offset=t[1]<0?(1-g*g*(3-2*g))*5.68*f*f*(3-2*f)+g*g*(3-2*g)*orig:
+       (1-smooth((s-54)/56))*(1.85+3.55*smooth(s/50))+smooth((s-54)/56)*orig;
       const pos=[x+v*(offset-orig),z-u*(offset-orig)];
       if(k===cnt){nodes[ids[i]]=pos;p.push(ids[i])}else p.push(nodes.push(pos)-1)
      }else if(k===cnt)p.push(ids[i]);
     }
     length+=len
    }
-   r.i=end?p.reverse():p;r.join={end,n};m.merges.push({n,d});break
+   r.i=end?p.reverse():p;r.join={end,n,north:t[1]<0};m.merges.push({n,d,north:t[1]<0});break
   }
  }
 }
@@ -84,7 +94,7 @@ export function grade(r,H){
 // 白線は本線と側道で二重に描かず、走行帯の広がりに沿って破線へ移す。
 export function markings(r,start,end,gl,gb,H,near,rg,blocked){
  const white=[.92,.93,.89],steel=[.55,.56,.54],dark=[.19,.19,.18];
- const merges=(r.merges||[]).map(({n,d})=>[r.L[r.i.indexOf(n)],d]);
+ const merges=(r.merges||[]).map(({n,d,north})=>[r.L[r.i.indexOf(n)],d,north]);
  const len=r.L.at(-1);
  for(let i=start;i<=end;i++){
   const [x,z]=r.p[i-1],l=r.L[i]-r.L[i-1];if(!l)continue;
@@ -98,12 +108,17 @@ export function markings(r,start,end,gl,gb,H,near,rg,blocked){
    const h=r.w/2-.27;
    if(r.ramp){
     const d=r.join?(r.join.end?len-s:s):999;
-    if(d>49)line(-h,.072);
-    if(d>6)line(h,.085);
+    if(d>(r.join?.north?74:49))line(-h,.072);
+    if(r.join?.north){
+     const width=5.68*smooth(d/74)
+     if(d>74||width>1.63)line(h,.085)
+    }else if(d>6)line(h,.085);
     continue;
    }
-   const join=merges.some(([p,d])=>(s-p)*d>=-1&&(s-p)*d<51);
-   if(!join||s%4<2)line(h,join?.14:.082);
+   const branch=merges.find(([p,d,north])=>(s-p)*d>=-1&&(s-p)*d<(north?74:51))
+   const join=!!branch
+   if(branch?.[2]&&Math.abs(s-branch[0])<19)line(h,.085);
+   if(!join||(!branch[2]||Math.abs(s-branch[0])>=19)&&s%4<2)line(h,join?.14:.082);
    line(-h,.088);
    if(r.l>1&&s%10<5)line(0,.075);
    if(!r.b&&r.l>1){
@@ -116,5 +131,32 @@ export function markings(r,start,end,gl,gb,H,near,rg,blocked){
     if(s%12<2)rail(t,Math.min(e,t+.14),.71,.85,[1,.46,.038])
    }
   }
+ }
+}
+// 停止線の進行方向から見た左を正に統一する
+export function approach(stops){
+ const route=stops.filter(([x,z,u])=>x>1400&&x<2350&&Math.abs(z+2566+(x-1621)*.067)<9&&Math.abs(u)>.94)
+ function match(x,z,u,v,dist){
+  if(x<1350||x>2400||z> -2500||z< -2660)return
+  for(const [a,b,c,d] of route){
+   if(c*u+d*v<.96)continue
+   const s=(a-x)*c+(b-z)*d,t=(x-a)*d-(z-b)*c
+   if(s>=-.1&&s<dist&&Math.abs(t)<2.45)return {t,s}
+  }
+ }
+ return {
+  paint(dec){
+   const out=[]
+   for(const mark of dec){
+    const [x,z,u,v,k,w]=mark
+    const q=k>=2&&k<=4&&match(x,z,u,v,17)
+    if(!q||Math.abs(q.t)<.8){out.push(mark);continue}
+    const arrow=q.t>0?2:4
+    out.push([x,z,u,v,arrow,w])
+    if(q.s>8)out.push([x-17*u,z-17*v,u,v,arrow,w])
+   }
+   return out
+  },
+  solid(x,z,u,v){return !!(match(x,z,u,v,30)||match(x,z,-u,-v,30))}
  }
 }

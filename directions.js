@@ -1,11 +1,12 @@
 // 実際に進入できる道路の向きを使う。道の途中から出発し、目的地に近い道路上で終了する。
 const hypot=Math.hypot,cl=(x,l,h)=>Math.max(l,Math.min(h,x));
+import {slip} from './bypass.js'
 export function router(S,walks){
  const points=S.nodes.slice(),ids=new Map(points.map(([x,z],i)=>[Math.round(x*10)+','+Math.round(z*10),i]));
  const edges=[],adj=points.map(()=>[]);
  function link(a,b,r,k){
   const A=points[a],B=points[b],l=hypot(A[0]-B[0],A[1]-B[1]);
-  if(l<.01||[A,B].some(([x,z])=>x< -2154||x>2554||z< -2754||z>1554))return;
+  if(l<.01||[A,B].some(([x,z])=>x< -2154||x>4154||z< -5154||z>1554))return;
   const e={a,b,r,k,x:A[0],z:A[1],u:(B[0]-A[0])/l,v:(B[1]-A[1])/l,l};
   edges.push(e);adj[a].push(e);adj[b].push(e)
  }
@@ -95,7 +96,7 @@ export function router(S,walks){
    const q=segs[j],e=q.e,r=e.r,dir=q.y>=q.x?1:-1;
    const o=car?(r.o?(r.l>1?r.w*.25:0):Math.min(3.35,r.w*.25)):r.c>=8?0:r.w/2+.83;
    q.u=e.u*dir;q.v=e.v*dir;q.l=Math.abs(q.y-q.x);q.s=total;total+=q.l;q.o=o;
-   q.pos=d=>{const t=q.x+dir*d;return[e.x+e.u*t+q.v*o,e.z+e.v*t-q.u*o,r.yf?r.yf(r.L[e.k-1]+t):null]};
+   q.pos=d=>{const t=q.x+dir*d,lane=car&&r.join?slip(r,r.L[e.k-1]+t):o;return[e.x+e.u*t+q.v*lane,e.z+e.v*t-q.u*lane,r.yf?r.yf(r.L[e.k-1]+t):null]};
   }
   return {segs,total}
  }

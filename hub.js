@@ -83,7 +83,7 @@ function panels(){
 }
 
 export function station({S,EM,H,tree,inst,G,wx},{gbf,lin,quad,obox,blk,W3},E){
- const {map,label,glass}=panels()
+ const {map,label,glass}=panels();S.hubGlass=glass;
  EM.hub=new T.MeshStandardMaterial({map,emissive:0xffffff,emissiveMap:map,roughness:.32,vertexColors:true,emissiveIntensity:0})
  // 上の三段はガラス。視線方向に応じて町と空を映す。
  EM.hub.onBeforeCompile=s=>{
