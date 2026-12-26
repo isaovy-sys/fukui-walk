@@ -3,55 +3,66 @@ import * as T from 'three';
 import {box,cyl,merge,paint} from './models.js';
 import {cv,tex,mobile} from './tex.js';
 const TAU=Math.PI*2,V=T.Vector3;
+function instrumentCanvas(w,h){
+ const c=cv(w,h),g=c.getContext('2d'),t=tex(c,true,false);
+ const rect=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+ const text=(s,x,y,size,col='#f0fbff',max=w)=>{g.font='bold '+size+'px Arial,sans-serif';g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y,max)};
+ return {g,t,rect,text}
+}
+// ガソリン仕様の横長パネル。走行距離は今回のゲーム内走行分。
 function cluster(){
- const c=cv(1024,384),g=c.getContext('2d');
- const grad=g.createLinearGradient(0,0,0,384);grad.addColorStop(0,'#050609');grad.addColorStop(.85,'#14171b');grad.addColorStop(1,'#080b11');
- g.fillStyle=grad;g.fillRect(0,0,1024,384);
- g.textAlign='center';g.textBaseline='middle';
- for(let i=0;i<2;i++){
-  const x=i?837:187,y=191;
-  const radial=g.createRadialGradient(x,y,25,x,y,179);radial.addColorStop(0,'#111217');radial.addColorStop(.8,'#08090c');radial.addColorStop(.96,'#272c32');radial.addColorStop(1,'#53565b');
-  g.beginPath();g.arc(x,y,176,0,TAU);g.fillStyle=radial;g.fill();
-  const arc=(r,color,w,s,e)=>{g.beginPath();g.arc(x,y,r,s,e);g.lineWidth=w;g.strokeStyle=color;g.stroke()};
-  arc(176,'#878b92',4,0,TAU);arc(170,'#1e2228',6,0,TAU);arc(161,'#bfc3c8',1,.78*Math.PI,2.25*Math.PI);
-  const count=i?9:8;
-  for(let j=0;j<=count*5;j++){
-   const a=Math.PI*(.77+j/(count*5)*1.46),red=!i&&j>=32,major=j%5===0;
-   const at=r=>[x+r*Math.cos(a),y+r*Math.sin(a)];
-   g.lineWidth=major?5:2;g.strokeStyle=red?'#ff3b21':'#f2f4fa';
-   g.beginPath();g.moveTo(...at(157));g.lineTo(...at(major?136:148));g.stroke();
-   if(!major)continue;
-   g.fillStyle=g.strokeStyle;g.font='italic bold 29px Arial';g.fillText(String(i?j*4:j/5),...at(113))
+ const {g,t,rect,text}=instrumentCanvas(1280,160);
+ let last='',rpm=820,vel=0;
+ function update(C,dt,km,night){
+  const speed=Math.abs(C.v),v=Math.round(speed*3.6),rev=C.v<-.12,acc=Math.max(0,(speed-vel)/Math.max(.01,dt));vel=speed;
+  rpm+=(Math.min(6400,810+speed*(rev?260:84)+Math.min(1900,acc*420))-rpm)*Math.min(1,dt*6);
+  const now=new Date(),time=now.getHours()+':'+String(now.getMinutes()).padStart(2,'0'),eco=v>5&&rpm<2300&&!C.br;
+  const ticks=Math.round(rpm/200),k=[v,rev,ticks,time,km.toFixed(1),eco,night>.5].join();
+  if(k===last)return;last=k;
+  rect(0,0,1280,160,'#04070b');
+  const tint=eco?'#72efae':'#77cdfd';
+  const bg=g.createLinearGradient(0,0,0,155);bg.addColorStop(0,'#1b282e');bg.addColorStop(.5,'#05080d');bg.addColorStop(1,'#0a1018');
+  rect(2,3,1276,154,bg);rect(50,5,1180,3,tint);rect(55,151,1170,2,'#687682');
+  rect(57,13,196,132,'#102435');text(time,155,46,43);rect(65,76,180,2,tint);
+  text('TRIP A',105,98,19,tint);text(km.toFixed(1)+' km',160,123,27);
+  for(let j=0;j<=40;j++){
+   const x=287+j*8.1,major=j%5===0;
+   rect(x,51,6,42,j>=32?'#f74235':j<ticks?'#e3faff':'#394750');
+   rect(x,97,major?4:2,major?9:4,'#a7c7d9');
+   if(major)text(j/5,x,124,24,j>=32?'#ff6655':'#e5f8ff')
   }
-  g.fillStyle='#afb7c0';g.font='19px Arial';g.fillText(i?'km/h':'×1000 r/min',x,y+66);
-  arc(53,'#66717a',4,.21,2.92);arc(53,'#bddfff',5,i?.61:1.1,2.76);
-  g.fillStyle='#dfe9ef';g.font='bold 15px Arial';g.fillText(i?'E        F':'C        H',x,y+87)
- }
- g.fillStyle='#141d22';g.fillRect(390,62,244,255);g.strokeStyle='#627278';g.lineWidth=2;g.strokeRect(390,62,244,255);
- g.fillStyle='#358ebb';g.fillRect(392,74,240,5);g.fillRect(392,243,240,3);
- g.fillStyle='#dee7e9';g.font='20px Arial';g.fillText('km/h',512,214);
- g.font='25px Arial';g.fillText('ODO   00291 km',512,279);
- const base=cv(1024,384);base.getContext('2d').drawImage(c,0,0);
- const t=tex(c,true,false);t.generateMipmaps=true;t.anisotropy=4;
- let prev='',rpm=850;
- function update(C,dt){
-  const kph=Math.round(Math.abs(C.v)*3.6),gear=C.v<-.12?'R':kph?'D':'D',r=840+kph*(C.v<0?98:kph<28?69:kph<55?44:32);
-  rpm+=(r-rpm)*Math.min(1,dt*7);const h=gear+kph+' '+Math.round(rpm/40);if(h===prev)return;prev=h;
-  g.drawImage(base,0,0);
-  g.fillStyle='#eef8fd';g.font='bold 90px Arial';g.fillText(kph,516,155);
-  g.fillStyle=C.v<-.12?'#f9a54c':'#cde8f2';g.font='bold 34px Arial';g.fillText(gear,422,107);
-  for(let i=0;i<2;i++){
-    g.save();g.translate(i?837:187,191);
-    g.rotate(Math.PI*(.77+1.46*(i?kph/180:rpm/8000)));
-    g.shadowColor='#ed462a';g.shadowBlur=8;g.fillStyle='#ff5434';
-    g.beginPath();g.moveTo(-23,-6);g.lineTo(147,-1.4);g.lineTo(147,1.4);g.lineTo(-23,6);g.fill();
-    g.shadowBlur=0;g.fillStyle='#22252b';g.beginPath();g.arc(0,0,24,0,TAU);g.fill();
-    g.strokeStyle='#606268';g.lineWidth=3;g.stroke();g.restore()
-  }
+  text('×1000 r/min',455,28,21,'#afcbdc');text(rev?'R':'D',667,77,70,rev?'#ffb743':'#e1f8ff');
+  rect(713,25,2,110,'#37515e');text(v,829,88,133);text('km/h',954,104,27);
+  for(let j=0;j<20;j++)rect(1017+j*9,62,6,27,j<15?'#dbf7ff':'#42494f');
+  text('E',1020,112,24);text('F',1190,112,24);text('⛽',1105,115,19);
+  if(night>.5)text('◖≡',1105,34,25,'#4ff393');
   t.needsUpdate=true
  }
  return {t,update}
 }
+function headUnit(){
+ const {g,t,rect,text}=instrumentCanvas(640,384);
+ let last=-1,key='';
+ function update(C,time,map,guide,x0,z0,ms,night){
+  const goal=guide?.target?.[0]||'',k=[goal,night>.5,Math.round(C.x),Math.round(C.z),Math.round(C.yaw*90),Math.floor(time/10)].join();
+  if(!map||k===key||time-last<.125)return;last=time;key=k;
+  const dim=night>.5;
+  rect(0,0,640,384,'#12243b');g.save();g.beginPath();g.rect(0,51,640,286);g.clip();
+  rect(0,51,640,286,'#d3decf');g.translate(320,248);g.rotate(C.yaw);g.scale(1.48,1.48);
+  g.drawImage(map,(x0-C.x)*ms,(z0-C.z)*ms);
+  if(dim){g.fillStyle='rgba(9,28,51,.64)';g.fillRect(-600,-600,1200,1200)}
+  guide?.paint(g,x=>(x-C.x)*ms,z=>(z-C.z)*ms,false);
+  g.restore();
+  g.fillStyle='#da2e33';g.strokeStyle='white';g.lineWidth=5;g.beginPath();g.moveTo(320,213);g.lineTo(342,271);g.lineTo(320,261);g.lineTo(298,271);g.closePath();g.fill();g.stroke();
+  rect(0,0,640,50,'#082d53');rect(0,47,640,3,'#54bce9');text(goal?'案内中':'現在地',72,25,29,'#85ebff');
+  text(goal||'福井市',380,25,31,'#ffffff',445);
+  rect(0,337,640,47,'#102b40');text(goal?document.getElementById('action').textContent:'進行方向を上に表示',215,360,28,'#fff',391);
+  text('100 m',552,360,22);rect(515,333,74,4,'#fff');
+  t.needsUpdate=true
+ }
+ return {t,update}
+}
+import {RoundedBoxGeometry} from './rounded.js';
 // フロントガラスの小さな水滴。払拭した範囲には時間差で新たな水滴が付着。
 function glass(){
  const u={wet:{value:0},time:{value:0},night:{value:0},angle:{value:0}};
@@ -89,7 +100,7 @@ function glass(){
  const g=new T.PlaneGeometry(1.57,.87);g.translate(-.3,.045,0);
  const pane=new T.Mesh(g,m);pane.renderOrder=7;return {pane,u};
 }
-export function cockpit(scene,S){
+export function cockpit(scene,S,map,guide,x0,z0,ms){
  const root=new T.Group();root.visible=false;root.userData.noReflection=true;scene.add(root);
  const dark='#23262a',rubber='#14161a',trim='#a4aab2',rim='#41474f';
  const mat=(opt={})=>new T.MeshStandardMaterial({vertexColors:true,roughness:.73,metalness:.08,envMapIntensity:.47,...opt});
@@ -107,55 +118,121 @@ export function cockpit(scene,S){
   g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new V(0,1,0),d.normalize()));g.translate(...p.lerp(q,.5).toArray());return paint(g,c)
  };
  const ell=(x,y,z,w,h,d,c)=>{const g=new T.SphereGeometry(1,24,12);g.scale(w,h,d);g.translate(x,y,z);return paint(g,c)};
- // ダッシュボードのふくらみ、送風口、左右のピラー
- panel.push(ell(-.35,-.47,-.864,.915,.129,.35,dark),
-  box(1.62,.4,.44,-.348,-.545,-.899,rubber),box(1.57,.22,.11,-.35,-.48,-.683,dark));
- edge.push(box(1.55,.009,.016,-.35,-.375,-.626,trim));
- for(const x of [-.58,-.42,-.265,.303]){
-  panel.push(box(.135,.076,.076,x,-.356,-.674,rubber));
-  for(const t of[-1,1])edge.push(box(.003,.08,.005,x+.067*t,-.356,-.631,trim));
-  for(let i=-2;i<3;i++)panel.push(box(.122,.006,.019,x,-.356+i*.012,-.633,rim));
-  edge.push(box(.025,.008,.006,x,-.356,-.619,trim))
+ // 横長のメーターバイザー、助手席側の上下二段の棚
+ const R=(w,h,d,x,y,z,r,c)=>paint(new RoundedBoxGeometry(w,h,d,3,r).translate(x,y,z),c);
+ const piano='#0c1016',silver='#c8cacf',slate='#36383e';
+ panel.push(R(1.62,.37,.48,-.348,-.451,-.91,.07,dark),
+   R(1.59,.27,.126,-.348,-.47,-.689,.036,rubber),
+   R(.65,.102,.19,-.122,-.196,-1.034,.04,rubber),
+   R(.704,.028,.25,-.119,-.139,-1.041,.013,dark),
+   R(.715,.048,.227,-.118,-.228,-1.025,.021,dark),
+   R(1.52,.083,.22,-.339,-.265,-.82,.037,dark));
+ // 奥の棚とメーターをつなぐ傾斜面
+ for(const s of [-1,1]){
+  panel.push(rod([-.119+s*.331,-.14,-.936],[-.119+s*.38,-.24,-.87],.02,dark));
  }
+ panel.push(R(.18,.12,.15,-.136,-.285,-.712,.02,rubber));
+ for(const [x,w] of [[-.557,.081],[-.197,.081],[.298,.119],[-1.01,.13]]){
+  panel.push(R(w+.015,.103,.085,x,-.316,-.673,.009,piano));
+  for(const s of[-1,1])edge.push(box(.003,.093,.005,x+w*.5*s,-.316,-.628,trim));
+  for(let i=-3;i<=3;i++)panel.push(box(w-.008,.005,.017,x,-.316+i*.012,-.629,rim));
+  edge.push(R(.027,.007,.006,x,-.316,-.617,.003,trim))
+ }
+ for(const [x,w] of [[-.795,.31],[.29,.181],[-.122,.078]]){
+  edge.push(R(w,.009,.018,x,-.37,-.619,.004,silver));
+  panel.push(R(w,.037,.019,x,-.394,-.625,.006,'#423e40'));
+  for(let k=0;k<7;k++)panel.push(box(w,.0014,.002,x,-.382-k*.004,-.614,k%2?'#4c4442':'#332f32'))
+ }
+ panel.push(R(.35,.142,.051,-.772,-.312,-.696,.012,dark),
+  R(.339,.067,.035,-.774,-.336,-.656,.011,rubber),R(.37,.02,.112,-.787,-.368,-.629,.009,dark),
+  R(.38,.16,.08,-.78,-.498,-.649,.017,slate));
+ edge.push(R(.083,.012,.01,-.775,-.438,-.604,.005,trim));
  for(const s of[-1,1]){
   const x=-.302+s*.841;
   for(let j=0;j<3;j++){
-    const z=j*.025;panel.push(rod([x,-.409,-1.063+z],[-.312+s*(.757-j*.006),.39,-.303+z],.029,j===0?'#121316':j===1?'#46464a':'#656465',10))
+   const z=j*.025;panel.push(rod([x,-.355,-1.063+z],[-.312+s*(.757-j*.006),.39,-.303+z],.029,j===0?'#121316':j===1?'#686566':'#98948d',12))
   }
-  panel.push(box(.08,.46,1.33,x,-.514,-.412,dark));
-  edge.push(box(.019,.011,1.19,x-s*.046,-.309,-.453,rim));
+  panel.push(R(.114,.79,1.76,x,-.637,-.306,.035,dark),R(.174,.234,1.63,x,-.897,-.281,.03,rubber),R(.16,.114,.55,x-s*.013,-.698,-.32,.032,rubber),R(.146,.088,.72,x,-.45,-.19,.034,rubber));
+  edge.push(box(.019,.011,1.19,x-s*.05,-.309,-.453,trim),R(.014,.029,.122,x-s*.056,-.357,-.42,.006,trim));
  }
- // メーターフード。円弧の板を肉厚にして、文字盤の上を覆う。
- for(let i=0;i<20;i++){
-  const a=Math.PI*i/20,b=Math.PI*(i+1)/20;
-  const p=t=>[Math.cos(t)*.201,-.31+Math.sin(t)*.125,-.722];
-  const l=p(a),r=p(b);
-  panel.push(rod(l,r,.013,rubber,8));panel.push(rod([l[0],l[1],-.832],[r[0],r[1],-.832],.025,dark,8))
+ // センタースタック、ハザード、送風と温度調整、インパネシフト
+ panel.push(R(.281,.224,.106,-.377,-.33,-.66,.019,piano),R(.337,.17,.13,-.39,-.482,-.654,.021,dark));
+ edge.push(R(.257,.171,.016,-.377,-.322,-.605,.007,rim));
+ panel.push(R(.253,.165,.018,-.377,-.322,-.602,.006,piano));
+ const unit=headUnit(),nav=add(new T.PlaneGeometry(.216,.13),new T.MeshBasicMaterial({map:unit.t,toneMapped:false}));
+ nav.position.set(-.38,-.322,-.591);
+ panel.push(box(.15,.002,.003,-.38,-.247,-.592,rim));
+ for(let i=0;i<5;i++)edge.push(box(.009,.002,.002,-.261,-.27-.026*i,-.591,trim));
+ panel.push(R(.041,.03,.017,-.194,-.387,-.593,.006,piano));
+ const red=new T.MeshStandardMaterial({color:0xb7201d,emissive:0x770a05,metalness:.24,roughness:.25});
+ add(merge([rod([-.204,-.394,-.582],[-.184,-.394,-.582],.0019,'#fff'),rod([-.204,-.394,-.582],[-.194,-.378,-.582],.0019,'#fff'),rod([-.194,-.378,-.582],[-.184,-.394,-.582],.0019,'#fff')]),red);
+ edge.push(cyl(.021,.021,.012,32,-.197,-.426,-.578,silver,'x'));add(cyl(.018,.018,.014,32,-.197,-.426,-.572,'#fff','x'),red);
+ panel.push(R(.224,.086,.035,-.434,-.456,-.577,.011,piano),R(.074,.125,.048,-.271,-.466,-.573,.017,piano));
+ edge.push(R(.011,.097,.018,-.275,-.47,-.548,.005,trim));
+ for(let i=0;i<6;i++)panel.push(R(.03,.013,.012,-.516+i*.033,-.482,-.551,.003,slate));
+ for(let s of [-1,1]){
+  edge.push(cyl(.021,.021,.021,28,-.434+s*.084,-.443,-.554,trim,'x'));
+  panel.push(cyl(.018,.018,.024,28,-.434+s*.084,-.443,-.55,dark,'x'))
  }
- panel.push(ell(0,-.321,-.817,.213,.134,.107,rubber));
- panel.push(box(.337,.145,.03,0,-.28,-.669,rubber));
+ const climate=cv(512,112),cg=climate.getContext('2d');cg.fillStyle='#0a151d';cg.fillRect(0,0,512,112);cg.font='bold 64px Arial';cg.fillStyle='#d0f6ff';cg.fillText('22.0',12,79);cg.fillText('22.0',362,79);cg.font='26px Arial';cg.fillText('AUTO   A/C',186,44);for(let i=0;i<7;i++)cg.fillRect(187+21*i,86-4*i,16,5+i*4);
+ add(new T.PlaneGeometry(.115,.026),new T.MeshBasicMaterial({map:tex(climate,true,false)})).position.set(-.434,-.445,-.557);
+ const shift=new T.Group();root.add(shift);add(merge([rod([-.273,-.466,-.546],[-.273,-.422,-.49],.009,trim),R(.043,.055,.039,-.273,-.41,-.487,.017,silver)]),metal,shift);
+ add(R(.048,.047,.048,-.273,-.397,-.482,.018,rubber),leather,shift);
+ // 足元のカーペット、収納、ペダル、ステッチ
+ panel.push(R(1.75,.095,1.94,-.329,-.997,-.156,.025,'#14151a'),
+  R(1.69,.69,.115,-.344,-.687,-.856,.036,rubber),
+  R(.295,.342,.201,-.385,-.666,-.645,.029,slate),
+  R(.262,.127,.017,-.385,-.651,-.539,.008,piano),
+  R(.27,.024,.075,-.385,-.713,-.524,.008,rubber),
+  R(.347,.014,.653,.019,-.939,-.371,.006,'#202127'));
+ for(const [x,w,h] of [[-.046,.098,.061],[.111,.046,.114]]){
+   panel.push(rod([x,-.7,-.784],[x,-.827,-.703],.012,piano),R(w,h,.02,x,-.819,-.685,.009,slate));
+   for(let j=-2;j<=2;j++)panel.push(box(w*.87,.004,.005,x,-.819+j*h*.15,-.673,piano))
+ }
+ for(let i=0;i<35;i++)panel.push(box(.006,.0015,.002,-.95+.0094*i,-.411,-.612,'#b3b2b1'));
+ // コラムと左右レバー
+ panel.push(R(.115,.092,.174,0,-.333,-.598,.03,rubber));
+ for(let s of [-1,1]){
+  panel.push(rod([s*.045,-.316,-.591],[s*.165,-.291,-.563],.009,rubber),rod([s*.13,-.298,-.571],[s*.179,-.288,-.561],.014,piano));
+  edge.push(rod([s*.153,-.293,-.567],[s*.156,-.292,-.566],.0145,rim))
+ }
  add(merge(panel),leather);add(merge(edge),metal);
- const dial=cluster(),d=add(new T.PlaneGeometry(.286,.107),new T.MeshBasicMaterial({map:dial.t,toneMapped:false}));d.position.set(0,-.268,-.641);d.rotation.x=-.21;
- const wheel=new T.Group();wheel.position.set(0,-.326,-.49);root.add(wheel);wheel.rotation.x=-.366;
+ const dial=cluster(),d=add(new T.PlaneGeometry(.585,.0731),new T.MeshBasicMaterial({map:dial.t,toneMapped:false}));d.position.set(-.117,-.182,-.933);
+ const wheel=new T.Group();wheel.position.set(0,-.318,-.527);root.add(wheel);wheel.rotation.x=-.356;
  const a=[],b=[];
- a.push(paint(new T.TorusGeometry(.176,.015,12,72),rubber));
- b.push(paint(new T.TorusGeometry(.1603,.0014,5,72),rim));
- a.push(ell(0,-.008,.004,.085,.063,.038,dark));
- b.push(ell(0,.001,.046,.023,.011,.002,trim));a.push(ell(0,.001,.048,.019,.008,.002,rubber));
- for(const s of[-1,1]){
-  a.push(rod([.061*s,-.007,.012],[.169*s,.017,.0],.023,dark,10));
-  b.push(rod([.07*s,-.025,.027],[.159*s,.002,.019],.0045,trim));
-  b.push(rod([.044*s,-.047,.013],[.019*s,-.165,.0],.009,trim));
-  a.push(rod([.028*s,-.046,.012],[.012*s,-.166,0],.013,dark));
-  for(let j=0;j<3;j++){
-    a.push(box(.014,.019,.011,(.09+j*.017)*s,.004+j*.003,.029,rubber));
-    b.push(box(.007,.0015,.003,(.09+j*.017)*s,.004+j*.003,.035,trim))
-  }
-  a.push(ell(.159*s,.061,.001,.017,.026,.015,rubber))
+ a.push(paint(new T.TorusGeometry(.172,.0165,20,96),rubber));
+ for(let i=0;i<128;i++){
+  const p=t=>[.161*Math.cos(t),.161*Math.sin(t),.0126];
+  b.push(rod(p(i*TAU/128),p((i+.57)*TAU/128),.00069,'#949397',5))
  }
+ a.push(R(.147,.112,.06,0,-.002,.01,.029,dark),ell(0,.008,.024,.074,.054,.023,dark));
+ for(const s of[-1,1]){
+  a.push(rod([.061*s,-.004,.012],[.167*s,.015,0],.025,dark,14),
+   rod([.051*s,-.037,.012],[.024*s,-.162,0],.018,dark),
+   R(.061,.054,.029,.105*s,.009,.022,.013,piano),ell(.151*s,.072,.001,.021,.03,.018,rubber));
+  b.push(rod([.069*s,-.026,.03],[.151*s,-.004,.017],.005,silver),
+   rod([.064*s,-.024,.032],[.015*s,-.091,.028],.006,silver),
+   rod([.016*s,-.091,.028],[.023*s,-.163,.012],.004,trim),
+   rod([0,-.093,.027],[.017*s,-.091,.028],.006,silver));
+  for(let i=0;i<3;i++)for(let j=0;j<2;j++){
+   const x=(.087+.018*i)*s,y=.02-.022*j;
+   a.push(R(.016,.019,.007,x,y,.037,.003,slate));
+   b.push(box(.008,.0014,.001,x,y,.041,trim));
+   if(!j&&i===1)b.push(box(.0014,.008,.001,x,y,.041,trim))
+  }
+ }
+ // ホーンパッドの銀の縁と中央意匠
+ a.push(R(.047,.038,.008,0,.009,.045,.004,piano));
+ for(let s of [-1,1]){
+  b.push(rod([s*.022,.024,.05],[s*.019,-.006,.05],.0016,silver),
+   rod([s*.013,.022,.051],[s*.008,-.004,.051],.0025,silver),
+   rod([s*.022,.024,.05],[0,.026,.05],.0015,silver),
+   rod([s*.019,-.006,.05],[0,-.008,.05],.0016,silver))
+ }
+ b.push(rod([-.009,.007,.051],[.009,.007,.051],.0026,silver));
  add(merge(a),leather,wheel);add(merge(b),metal,wheel);
- add(ell(-.34,-.54,-1.415,.844,.079,.542,'#194887'),mat({envMapIntensity:1.1,roughness:.23,metalness:.45}));
- const glassRig=new T.Group();root.add(glassRig);glassRig.position.z=-.703;glassRig.rotation.x=.51;
+ add(ell(-.34,-.54,-1.415,.844,.079,.542,'#80132e'),mat({envMapIntensity:1.1,roughness:.23,metalness:.45}));
+ const glassRig=new T.Group();root.add(glassRig);glassRig.position.set(0,.052,-1.061);glassRig.scale.set(1.46,1.28,1);glassRig.rotation.x=.45;
  const {pane,u}=glass();glassRig.add(pane);
  const wipers=[];
  for(let i=0;i<2;i++){
@@ -169,35 +246,64 @@ export function cockpit(scene,S){
  const mirror=add(new T.PlaneGeometry(.233,.061),new T.MeshBasicMaterial({map:mirrorT.texture,color:0xdee3e6}));mirror.position.set(-.307,.159,-.553);
  mirror.geometry.scale(-1,1,1);mirror.material.side=T.DoubleSide;
  const brace=add(rod([-.302,.167,-.584],[-.321,.222,-.598],.009,dark),leather);
- let last=-2,previous=0,angle=0;
+ // バック時だけバンパー付近から後方を描画する
+ const reverseT=new T.WebGLRenderTarget(512,304),back=new T.PerspectiveCamera(67,512/304,.075,105);
+ const backView=add(new T.PlaneGeometry(.216,.13),new T.MeshBasicMaterial({map:reverseT.texture,side:T.DoubleSide}));
+ backView.geometry.scale(-1,1,1);backView.position.copy(nav.position);
+ const marks=cv(512,304),ctx=marks.getContext('2d');
+ ctx.lineWidth=3;
+ for(let s of [-1,1]){
+  ctx.strokeStyle='#ffdc3b';ctx.beginPath();ctx.moveTo(256+201*s,276);ctx.lineTo(256+74*s,113);ctx.stroke();
+  for(let i of [0,1,2]){
+   ctx.strokeStyle=i===0?'#ff4945':'#ffdc3b';ctx.beginPath();ctx.moveTo(256+(185-i*54)*s,255-i*69);ctx.lineTo(256+(151-i*54)*s,255-i*69);ctx.stroke()
+  }
+ }
+ const lines=add(new T.PlaneGeometry(.216,.13),new T.MeshBasicMaterial({map:tex(marks,true,false),transparent:true,depthWrite:false,toneMapped:false}));
+ lines.position.copy(nav.position);lines.position.z+=.0008;
+ let last=-2,previous=0,angle=0,km=0,wasReverse=false;
  function update(active,C,cam,t,weather){
-   root.visible=active;if(!active)return;
+   const delta=Math.max(0,Math.min(.1,t-previous));km+=Math.abs(C.v)*delta/1000;
+   root.visible=active;if(!active){previous=t;return}
    const dt=Math.min(.075,Math.max(0,t-previous));previous=t;
    root.position.copy(cam.position);
    root.rotation.set(C.pit,C.yaw,C.rol*.64,'YXZ');
    // たて長の時も視界と指をさまたげない範囲に合わせる。
    root.scale.y=cam.aspect<1?1.14:1;
    wheel.rotation.z=-C.st*10.6;
-   dial.update(C,dt);
+   dial.update(C,dt,km,S.WU.night.value);
+   const reverse=C.v<-.12;
+   backView.visible=lines.visible=reverse;nav.visible=!reverse;
+   if(!reverse)unit.update(C,t,map,guide,x0,z0,ms,S.WU.night.value);
+   shift.position.y+=((C.v<-.12?.029:0)-shift.position.y)*Math.min(1,dt*13);
+   nav.material.color.setScalar(1-.38*S.WU.night.value);
    const rain=weather===2||weather===3;
    angle=rain?(angle+dt*(weather===2?5.65:3.26))%TAU:0;
    const a=.10+1.84*(1.-Math.cos(angle))*.5;
    wipers.forEach(w=>w.rotation.z=a);
    pane.visible=rain;u.angle.value=angle;u.time.value=t;u.night.value=S.WU.night.value;u.wet.value=S.WU.wet.value;
    d.material.color.setScalar(.93+S.WU.night.value*.1);
-   leather.emissiveIntensity=.024+.54*S.WU.night.value;
+   leather.emissiveIntensity=.024+.79*S.WU.night.value;
+   metal.emissive.setHex(0x707679);metal.emissiveIntensity=.22*S.WU.night.value;
    // 画面の左上にある道路名を避ける。横幅の狭い端末ほど中央へ寄せる。
    const mx=-Math.min(.286,Math.max(.025,.19*cam.aspect-.224));
    mirror.position.x=mx;mm.position.x=mx;brace.position.x=mx+.307;
    const show=cam.aspect>1.12;mm.visible=mirror.visible=brace.visible=show
  }
  function drawRear(renderer,C,t,q){
-   if(!root.visible||!mirror.visible)return;
+   if(!root.visible||(!mirror.visible&&!backView.visible))return;
+   if(wasReverse!==backView.visible){last=-2;wasReverse=backView.visible}
    if(t-last<(q<1?.28:mobile?.12:.076))return;
    last=t;const rt=renderer.getRenderTarget(),auto=renderer.shadowMap.autoUpdate;
    rear.position.copy(root.position);rear.position.y+=.085;rear.rotation.set(-C.pit-.025,C.yaw+Math.PI,0,'YXZ');
    root.visible=false;renderer.shadowMap.autoUpdate=false;
-   try{renderer.setRenderTarget(mirrorT);renderer.render(scene,rear)}
+   try{
+    if(mirror.visible){renderer.setRenderTarget(mirrorT);renderer.render(scene,rear)}
+    if(backView.visible){
+      back.position.set(C.x+Math.sin(C.yaw)*2.39,C.y+1.01+Math.sin(C.pit)*-2.39,C.z+Math.cos(C.yaw)*2.39);
+      back.rotation.set(-C.pit-.54,C.yaw+Math.PI,0,'YXZ');
+      renderer.setRenderTarget(reverseT);renderer.render(scene,back)
+    }
+   }
    finally{renderer.setRenderTarget(rt);root.visible=true;renderer.shadowMap.autoUpdate=auto}
  }
  return {root,update,drawRear};

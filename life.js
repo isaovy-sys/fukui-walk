@@ -16,7 +16,7 @@ void walk(inout vec3 p,inout vec3 n){float ph=aw.x,on=aw.y;for(int i=0;i<2;i++){
  const routes=[],grid=new (S.rg.constructor)(32);
  for(const q of D.paths){
    const [x,z,bx,bz,a,j]=q,l=Math.hypot(bx-x,bz-z);
-   if(l<4||l>26||Math.min(S.roadD(x,z),S.roadD(bx,bz))<-.65)continue;
+   if(l<4||l>26||S.rg.at((x+bx)/2,(z+bz)/2).some(s=>s.r.fly||s.r.ramp)||Math.min(S.roadD(x,z),S.roadD(bx,bz))<-.65)continue;
    const r={x,z,bx,bz,a,j,l,u:(bx-x)/l,v:(bz-z)/l};
    grid.add(r,Math.min(x,bx)-8,Math.min(z,bz)-8,Math.max(x,bx)+8,Math.max(z,bz)+8);routes.push(r)
  }
@@ -59,12 +59,36 @@ void walk(inout vec3 p,inout vec3 n){float ph=aw.x,on=aw.y;for(int i=0;i<2;i++){
   p.wait=0;p.s=Math.min(l,p.s+p.sp*dt);p.x=a[0]+(b[0]-a[0])*p.s/l;p.z=a[1]+(b[1]-a[1])*p.s/l;
   if(p.s>=l){p.k+=p.d;p.s=0;p.crossing=false;if(p.k===3||p.k===0)p.d*=-1}
  }
- const town=(x,z)=>Math.hypot(x+300,z)<620?1:.34,sideO=r=>r.c<=2?r.w/2+1.25:r.c===8?r.w*.22:r.w/2-.45;
- const spawn=(p,F,near)=>{p.on=false;p.cross=null;p.crossing=false;p.wait=0;p.phase=rnd()*6.28;p.walk=0;p.scale=.95+rnd()*.095;p.hold=0;if(pp.indexOf(p)%3===0&&route(p,F,near))return;for(let t=0;t<14;t++){const a=rnd()*6.283,d=(near?12:45)+rnd()*(mobile?60:90),x=F.x+Math.cos(a)*d,z=F.z+Math.sin(a)*d;if(rnd()>town(x,z))continue;const s=S.rg.at(x,z).filter(s=>s.r.c<=8&&s.r.c!==7&&!s.r.b);if(!s.length)continue;const e=s[rnd()*s.length|0];p.r=e.r;p.k=e.k;p.d=rnd()<.5?1:-1;p.s=rnd()*e.l;p.sd=rnd()<.5?1:-1;p.sp=1.05+rnd()*.5;p.wt=0;p.on=true;p.x=undefined;return}};
+ const town=(x,z)=>Math.hypot(x+300,z)<620?1:.34,sideO=r=>r.c<=2?r.w/2+1.25:r.c===8?r.w*.22:r.w/2+.68;
+ // 自動車専用の区間には生成せず、平行な側道も含め毎歩の実位置をチェックする。
+ const safe=(x,z)=>!S.rg.at(x,z).some(s=>s.r.c<8&&S.near(s,x,z)[0]<s.r.w/2+(s.r.c<=2?.52:.2))&&!S.inB(x,z);
+ const pedestrian=r=>r.c>0&&r.c!==7&&!r.b;
+ const plazas=S.plazaWalk.filter(([x,z,a,b])=>{
+  for(let j=0;j<=40;j++){
+   const u=x+(a-x)*j/40,v=z+(b-z)*j/40
+   if(!safe(u,v)||S.walls.at(u,v).some(([x1,z1,x2,z2])=>{
+    const dx=x2-x1,dz=z2-z1,t=cl(((u-x1)*dx+(v-z1)*dz)/(dx*dx+dz*dz||1),0,1)
+    return Math.hypot(x1+t*dx-u,z1+t*dz-v)<.45
+   }))return false
+  }
+  return true
+ })
+ L.plazas=plazas
+ const spawn=(p,F,near)=>{p.on=false;p.plaza=null;p.cross=null;p.crossing=false;p.wait=0;p.phase=rnd()*6.28;p.walk=0;p.scale=.95+rnd()*.095;p.hold=0;const pl=plazas[pp.indexOf(p)]
+ if(pl&&Math.hypot(F.x-pl[0],F.z-pl[1])<90){p.plaza=pl;p.s=rnd();p.d=rnd()<.5?1:-1;p.on=true;p.sp=1.05+rnd()*.45;p.x=undefined;p.yaw=0;return}
+ if(pp.indexOf(p)%3===0&&route(p,F,near))return;for(let t=0;t<14;t++){const a=rnd()*6.283,d=(near?12:45)+rnd()*(mobile?60:90),x=F.x+Math.cos(a)*d,z=F.z+Math.sin(a)*d;if(rnd()>town(x,z))continue;const s=S.rg.at(x,z).filter(s=>pedestrian(s.r));if(!s.length)continue;const e=s[rnd()*s.length|0];p.r=e.r;p.k=e.k;p.d=rnd()<.5?1:-1;p.s=rnd()*e.l;p.sd=rnd()<.5?1:-1;p.sp=1.05+rnd()*.5;p.wt=0;p.on=true;p.x=undefined;return}};
  const M=new T.Matrix4(),Q=new T.Quaternion(),Y=new T.Vector3(0,1,0),V=new T.Vector3(),one=new T.Vector3(1,1,1);L.people=pp;
  L.resetPeople=F=>pp.forEach(p=>spawn(p,F,true));
  const walkers=(dt,F,C,car)=>{for(let i=0;i<NP;i++){const p=pp[i];if(!p.on){if(rnd()<.03)spawn(p,F);M.makeScale(0,0,0);I.setMatrixAt(i,M);continue}const oldX=p.x,oldZ=p.z;
- if(p.cross){onPath(p,U.tt.value,dt,C,car)}
+ if(p.plaza){
+  const [x,z,a,b]=p.plaza,dx=a-x,dz=b-z,l=Math.hypot(dx,dz)
+  const avoid=car&&Math.hypot(C.x-(x+p.s*dx),C.z-(z+p.s*dz))<3.25
+  if(!avoid)p.s+=dt*p.d*p.sp/l
+  if(p.s>1||p.s<0){p.d*=-1;p.s=cl(p.s,0,1)}
+  p.x=x+p.s*dx;p.z=z+p.s*dz
+  if(!safe(p.x,p.z)){p.on=false;I.setMatrixAt(i,M.makeScale(0,0,0));continue}
+  if(oldX===undefined)p.yaw=Math.atan2(-dx*p.d,-dz*p.d)
+ }else if(p.cross){onPath(p,U.tt.value,dt,C,car)}
  else{
  const a=p.r.p[p.k-1],b=p.r.p[p.k];if(!a||!b){p.on=false;continue}const l=Math.hypot(b[0]-a[0],b[1]-a[1])||.01,u=(b[0]-a[0])/l,v=(b[1]-a[1])/l,o=sideO(p.r)*p.sd,X=a[0]+u*p.s-v*o,Z=a[1]+v*p.s+u*o;let go=1;if(p.x!==undefined){const dx=C.x-p.x,dz=C.z-p.z,f=(dx*u+dz*v)*p.d,q=Math.abs(-dx*v+dz*u);if(f>-1.5&&f<3.4&&q<1.6)go=0;if(!car&&Math.hypot(F.x-p.x,F.z-p.z)<.7)go=.2}// 交差道路へ不用意に入らない。横断歩道を渡る人は専用の経路を使う。
    p.hold-=dt;
@@ -73,8 +97,12 @@ void walk(inout vec3 p,inout vec3 n){float ph=aw.x,on=aw.y;for(int i=0;i<2;i++){
     if(S.rg.at(testX,testZ).some(s=>s.r!==p.r&&s.r.c<=4&&Math.abs(s.u*u+s.v*v)<.78&&S.near(s,testX,testZ)[0]<s.r.w/2+.2)
       || S.inB(testX,testZ)){p.d*=-1;p.hold=1.8}
    }
-   p.s+=p.sp*dt*p.d*go;if(p.s>l||p.s<0){const k=p.k+p.d;if(k<1||k>=p.r.p.length){const n=p.r.i[p.d>0?p.r.i.length-1:0],o=S.deg[n].filter(([ri])=>{const r=S.roads[ri];return r!==p.r&&r.c<=8&&r.c!==7&&!r.b&&r.p.length>1});if(o.length){const[ri,q]=o[rnd()*o.length|0],r=S.roads[ri],d=q<r.p.length-1?1:-1;p.r=r;p.k=d>0?q+1:q;p.d=d;p.s=d>0?0:r.L[p.k]-r.L[p.k-1]}else{p.d*=-1;p.s=cl(p.s,0,l)}}else{p.k=k;p.s=p.d>0?0:p.r.L[k]-p.r.L[k-1]}}
-   if(p.x===undefined){p.x=X;p.z=Z;p.yaw=Math.atan2(-u*p.d,-v*p.d)}const e=1-Math.exp(-dt*2.2);const mx=(X-p.x)*e,mz=(Z-p.z)*e,sp=Math.hypot(mx,mz),mm=1.7*dt,f=sp>mm?mm/sp:1;p.x+=mx*f;p.z+=mz*f;}
+   p.s+=p.sp*dt*p.d*go;if(p.s>l||p.s<0){const k=p.k+p.d;if(k<1||k>=p.r.p.length){const n=p.r.i[p.d>0?p.r.i.length-1:0],o=S.deg[n].filter(([ri])=>{const r=S.roads[ri];return r!==p.r&&pedestrian(r)&&r.p.length>1});if(o.length){const[ri,q]=o[rnd()*o.length|0],r=S.roads[ri],d=q<r.p.length-1?1:-1;p.r=r;p.k=d>0?q+1:q;p.d=d;p.s=d>0?0:r.L[p.k]-r.L[p.k-1]}else{p.d*=-1;p.s=cl(p.s,0,l)}}else{p.k=k;p.s=p.d>0?0:p.r.L[k]-p.r.L[k-1]}}
+   if(!safe(X,Z)){
+    if(p.x===undefined){p.on=false;M.makeScale(0,0,0);I.setMatrixAt(i,M);continue}
+    p.d=p.lastDir*-1;p.k=p.lastK;p.r=p.lastR;p.s=p.lastS;p.hold=1.8;
+   }else{p.lastK=p.k;p.lastR=p.r;p.lastS=p.s;p.lastDir=p.d}
+   if(p.x===undefined){p.x=X;p.z=Z;p.yaw=Math.atan2(-u*p.d,-v*p.d)}const e=1-Math.exp(-dt*2.2);const mx=(X-p.x)*e,mz=(Z-p.z)*e,sp=Math.hypot(mx,mz),mm=1.7*dt,f=sp>mm?mm/sp:1;if(safe(p.x+mx*f,p.z+mz*f)){p.x+=mx*f;p.z+=mz*f}else{p.d*=-1;p.hold=1.5;p.s=cl(p.s+p.d*1.2,0,l)}}
    const dx=oldX===undefined?0:p.x-oldX,dz=oldZ===undefined?0:p.z-oldZ,dist=Math.hypot(dx,dz);
    p.walk+=(Math.min(1,dist/Math.max(.0001,dt*1.12))-p.walk)*Math.min(1,dt*13);
    p.phase=(p.phase+dist*4.62)%6.283185;ph[i%2].setXYZ(i>>1,p.phase,p.walk,0);

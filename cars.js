@@ -1,8 +1,12 @@
 // 本物の車種の形（公開されている3Dモデルを軽くした物）を、まとめて1回で描く
-import * as T from 'three';import {details} from './car-detail.js';import {CITY,CITY_GL} from './optics.js';import {mobile,cv,tex} from './tex.js';
+import * as T from 'three';import {spada} from './rp3.js';import {details} from './car-detail.js';import {CITY,CITY_GL} from './optics.js';import {mobile,cv,tex} from './tex.js';
 const lin=(r,g,b)=>{const c=new T.Color().setRGB(r/255,g/255,b/255,T.SRGBColorSpace);return[c.r,c.g,c.b]};
 // 材質：0塗装 1ガラス 2黒い樹脂 3メッキ 4前照灯 5尾灯 6タイヤ 7ホイール 8ナンバー 9橙 10そのほか → [色,粗さ,金属,光り方]
-const MT=[[[255,255,255],.235,.15,0],[[15,20,24],.03,0,0],[[17,18,20],.55,0,0],[[205,208,212],.16,1,0],[[214,220,226],.08,.55,.5],[[122,8,8],.14,.1,1],[[16,16,17],.9,0,0],[[150,154,160],.3,.75,0],[[236,238,236],.45,0,0],[[214,96,14],.2,0,0],[null,.5,.1,0]];
+const MT=[[[255,255,255],.235,.15,0],[[15,20,24],.03,0,0],[[17,18,20],.55,0,0],[[205,208,212],.16,1,0],[[214,220,226],.08,.55,.5],[[122,8,8],.14,.1,1],[[16,16,17],.9,0,0],[[150,154,160],.3,.75,0],[[236,238,236],.45,0,0],[[214,96,14],.2,0,0],[null,.5,.1,0],
+ // RP3のスモーク、導光部、制動灯、後退灯、透明部、反射板、番号灯、赤レンズ、導光部の芯
+ [[30,34,41],.079,.36,0],[[165,14,21],.115,.23,.10],[[131,12,19],.112,.21,.14],
+ [[147,158,167],.102,.5,.18],[[82,90,103],.104,.49,0],[[142,8,16],.155,.21,0],
+ [[209,211,203],.19,.38,.22],[[74,13,21],.123,.23,0],[[197,21,26],.11,.2,.06],[[201,205,212],.21,.67,0]];
 export const KINDS=[['kei',26],['kei2',13],['every',7],['acty',6],['swift2',10],['leaf',3],['vezel',8],['cx5',7],['prius',11],['mazda3h',4],['mazda3s',2],['sylphy',3],['crown',1]];const KW=KINDS.reduce((a,b)=>a+b[1],0);
 export const pick=r=>{r*=KW;for(const[k,w]of KINDS)if((r-=w)<0)return k;return'kei'};
 const HU=['#f4f5f5','#f4f5f5','#f1f0ea','#c9cdd0','#a9aeb2','#17181b','#1b1c20','#101114','#6d7378','#243a63','#7e1f24','#b9ab93'],KE=['#f4f5f5','#f1efe6','#d8dadb','#17181b','#e6d9bd','#9fc0c6','#c98f86','#5d6b52','#7d5a48','#a9aeb2'];export const hue=(k,r)=>{const l=/^kei/.test(k)?KE:/acty|every/.test(k)?['#f2f3f2','#f2f3f2','#f2f3f2','#c4c8ca']:HU;return l[r*l.length|0]};
@@ -18,10 +22,17 @@ export async function fleet(url,wx,WU){
  const geos=[],K={};let nv=0,ni=0;const geo=q=>{const n=q.p.length/3,g=new T.BufferGeometry(),c=new Uint8Array(n*4),m=new Uint8Array(n*4),N=new Int8Array(n*4);for(let i=0;i<n;i++){const k=q.c[i*4],t=MT[k]||MT[10],L=t[0]?t[0]:[q.c[i*4+1],q.c[i*4+2],q.c[i*4+3]];const l=lin(...L);for(let j=0;j<3;j++){c[i*4+j]=Math.sqrt(l[j])*255;N[i*4+j]=q.n[i*3+j]}c[i*4+3]=255;m[i*4]=t[1]*255;m[i*4+1]=t[2]*255;m[i*4+2]=t[3]*255;m[i*4+3]=k===0?255:0}
   g.setAttribute('position',new T.BufferAttribute(q.p,3));g.setAttribute('normal',new T.BufferAttribute(N,4,true));g.setAttribute('color',new T.BufferAttribute(c,4,true));g.setAttribute('mt',new T.BufferAttribute(m,4,true));g.setIndex(new T.BufferAttribute(q.i,1));nv+=n;ni+=q.i.length;geos.push(g);return g};
  for(const[k]of KINDS){const s=RAW[k];K[k]={wp:s.wp,r:s.r,L:s.L,size:s.size,g:{}};for(const q of['near','mid','far','wheel'])K[k].g[q]=geo(s.g[q])}
+ // プレイヤー専用。既存のタイヤは実寸へ拡縮。
+
+ K.rp3={L:4.76,r:.324,size:[1.695,1.825,4.76],wp:[[-.7375,.324,-1.415],[.7375,.324,-1.415],[-.7425,.324,1.475],[.7425,.324,1.475]],g:{near:geo(spada()),wheel:geo(spada(true))}};
  const mat=mobile?new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:1,envMapIntensity:1.1}):new T.MeshPhysicalMaterial({vertexColors:true,roughness:1,metalness:1,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:1.1});
  mat.onBeforeCompile=s=>{s.uniforms.nit=WU.night;Object.assign(s.uniforms,CITY);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 mt;varying vec4 vm;varying float vl;varying vec3 vo;').replace('#include <color_vertex>','vColor=vec4(color.rgb*color.rgb,1.);vm=mt;vo=position;vl=1.;\n#ifdef USE_BATCHING_COLOR\nvec4 bc=getBatchingColor(getIndirectIndex(gl_DrawID));vl=bc.a;vColor.rgb*=mix(vec3(1.),bc.rgb,mt.w);\n#endif');
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vm;varying float vl;varying vec3 vo;uniform float nit;'+CITY_GL).replace('#include <roughnessmap_fragment>','float roughnessFactor=vm.x;').replace('#include <metalnessmap_fragment>',`float metalnessFactor=vm.y;{float low=1.-smoothstep(.12,.55,vo.y);diffuseColor.rgb*=1.-.4*low;}`)
-  .replace('#include <emissivemap_fragment>',`{float hd=step(.25,vm.z)*step(vm.z,.75),tl=step(.75,vm.z),on=step(.5,vl)*smoothstep(.1,.2,nit),bk=step(1.5,vl);totalEmissiveRadiance+=vec3(1.,.95,.86)*hd*on*3.5+vec3(1.,.02,.01)*tl*(on*.44+bk*1.12);}`).replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=vm.w;\n#endif').replace('#include <opaque_fragment>',`
+  .replace('#include <emissivemap_fragment>',`{float hd=step(.25,vm.z)*step(vm.z,.75),tl=step(.75,vm.z),on=step(.5,vl)*smoothstep(.1,.2,nit),bk=step(1.5,vl)*(1.-step(2.5,vl));
+   float guide=step(.04,vm.z)*(1.-step(.12,vm.z)),core=guide*(1.-step(.08,vm.z));
+   float stopLight=step(.12,vm.z)*(1.-step(.16,vm.z)),rev=step(.16,vm.z)*(1.-step(.20,vm.z)),plate=step(.20,vm.z)*(1.-step(.24,vm.z));
+   totalEmissiveRadiance+=vec3(1.,.008,.004)*(guide*on*1.7+stopLight*bk*5.4)+vec3(1.,.135,.038)*core*on*1.17+vec3(.92,.98,1.)*(rev*step(2.5,vl)*4.5+plate*on);
+   totalEmissiveRadiance+=vec3(1.,.95,.86)*hd*on*3.5+vec3(1.,.02,.01)*tl*(on*.44+bk*1.12);}`).replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=vm.w;\n#endif').replace('#include <opaque_fragment>',`
    // 透明感のある窓、クリア層のある塗装、金属を別々に扱う。
    vec3 viewEye=normalize(vViewPosition);
    vec3 d=inverseTransformDirection(reflect(-viewEye,normal),viewMatrix);

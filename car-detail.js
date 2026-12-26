@@ -2,6 +2,7 @@ import * as T from 'three';
 import {tex,cv} from './tex.js';
 // 車体座標で、前後の取付高・奥行き、次いでヘッドライトとテールランプの中心。
 const mounts={
+ rp3:[.466,2.392,.482,2.384,.636,.838,2.33,.739,1.062,2.331],
  swift2:[.495,1.936,.492,1.906,.595,.704,1.788,.677,.88,1.82],
  kei:[.46,1.708,.462,1.676,.509,.655,1.585,.575,.827,1.61],
  kei2:[.42,1.699,.68,1.678,.536,.68,1.59,.56,.787,1.63],
@@ -42,6 +43,17 @@ function plateMap(){
 }
 export function details(WU){
  const group=new T.Group(),tmp=new T.Matrix4(),mt=new T.Matrix4(),white=new T.Color();
+ // ゲートの左右の車名プレートは車体と一緒に回転
+ const badges=new T.Group();badges.matrixAutoUpdate=false;group.add(badges);
+ for(const [title,x,y,w] of [['STEP WGN',-.473,.728,.25],['SPADA',.487,.728,.204]]){
+   const canvas=cv(512,96),ctx=canvas.getContext('2d');
+   const grad=ctx.createLinearGradient(0,10,0,85);
+   for(const [at,c] of [[0,'#c1d1da'],[.4,'#fff'],[.54,'#59636f'],[.96,'#e2ebee']])grad.addColorStop(at,c);
+   ctx.font='italic 900 82px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.fillStyle='#13141b';ctx.fillText(title,258,53,494);ctx.fillStyle=grad;ctx.fillText(title,256,48,494);
+   const tag=new T.Mesh(new T.PlaneGeometry(w,.042),new T.MeshStandardMaterial({map:tex(canvas,true,false),alphaTest:.24,metalness:.28,roughness:.3}));
+   tag.position.set(x,y,2.321);tag.rotation.y=x*.16;badges.add(tag)
+ }
  const indices=new T.InstancedBufferAttribute(new Float32Array(350),1);
  const g=new T.PlaneGeometry(.365,.179);g.setAttribute('number',indices);
  const pmat=new T.MeshStandardMaterial({map:plateMap(),roughness:.35,metalness:.08});
@@ -80,8 +92,9 @@ export function details(WU){
    }
  };
  const car=(k,m,light,d,seed,own=false)=>{
+   if(own&&k==='rp3'){badges.visible=true;badges.matrix.copy(m);badges.matrixWorldNeedsUpdate=true}
    if(d<27)plate(k,m,seed);
-   const night=WU.night.value,br=light>1;
+   const night=WU.night.value,br=light===2;
    if(d>110||!light||night<.1&&!br||nl>216)return;
    const a=mounts[k];
    for(let j=0;j<2;j++){
@@ -98,7 +111,7 @@ export function details(WU){
     tmp.makeTranslation(0,.066,-6.1-a[1]);lit.setMatrixAt(nb++,mt.multiplyMatrices(m,tmp))
    }
  };
- return {group,plate,car,resetPark(){ni=0},savePark(){base=ni},begin(){ni=base;nl=nb=0},end(){
+ return {group,plate,car,resetPark(){ni=0},savePark(){base=ni},begin(){badges.visible=false;ni=base;nl=nb=0},end(){
     plates.count=ni;lamps.count=nl;lit.count=nb;
     plates.instanceMatrix.needsUpdate=true;indices.needsUpdate=true;
     lamps.instanceMatrix.needsUpdate=true;if(lamps.instanceColor)lamps.instanceColor.needsUpdate=true;

@@ -78,7 +78,7 @@ void facade(inout vec3 col){vec3 sN=normalize(vWn),N=sN,Tn=normalize(vec3(sN.z,0
  ${LAY[lay]}
  // 壁そのもの
  float L=lay(sd0);vec2 mp=vec2(dot(vWp,Tn),vWp.y);vec3 bc=mix(vec3(dot(col,vec3(.3,.55,.15))),col,.72)*.84;
- ${hs2?`float two=step(hs(vec3(sd0,8.,8.)),.38);if(two>.5){float hf=step(1.5,2.)*step(vy,1.);vec3 c2=hs(vec3(sd0,2.,8.))<.5?vec3(.115,.085,.065):hs(vec3(sd0,2.,9.))<.5?vec3(.07,.075,.085):vec3(.36,.29,.22);if(vy<1.){bc=mix(c2,bc,step(.62,dot(col,vec3(.33)))*0.);L=L==1.?0.:1.;}bc*=1.-.5*ln(vy*FH,FH,.05,pw);}`:''}
+ ${hs2?`float two=step(hs(vec3(sd0,8.,8.)),.38);if(two>.5){float hf=step(1.5,2.)*step(vy,1.);vec3 c2=hs(vec3(sd0,2.,8.))<.5?vec3(.17,.125,.092):hs(vec3(sd0,2.,9.))<.5?vec3(.105,.118,.14):vec3(.36,.29,.22);if(vy<1.){bc=mix(c2,bc,step(.62,dot(col,vec3(.33)))*0.);L=L==1.?0.:1.;}bc*=1.-.5*ln(vy*FH,FH,.05,pw);}`:''}
  vec3 tx=texture(tA,vec3(mp/lsz(L),L)).rgb;float big=texture(tA,vec3(mp/19.+sd0*.37,1.)).r,mid=texture(tA,vec3(mp*vec2(1.,.22)/6.3+sd0*.11,1.)).r;vec3 wc=bc*max(.2,1.+1.02*(tx.r*2.-1.))*(.82+.36*big);
  vec2 tn=(tx.gb*255.-128.)/127.;fN=normalize(N+Tn*tn.x*.48+vec3(0.,tn.y*.48,0.));fR=L==5.?.45:(L==2.||L==3.)?.42:.86;fM=L==5.?.2:0.;
  ${key==='gls'||key==='grn'?'':`{float g=smoothstep(.42,.62,mid);wc*=1.-.09*g;if(fl<.5)wc*=1.-.3*exp(-p.y*2.6)*(.5+g);}`}
@@ -109,7 +109,7 @@ void facade(inout vec3 col){vec3 sN=normalize(vWn),N=sN,Tn=normalize(vec3(sN.z,0
   if(ope){float DD=K<6.5?1.25:1.45;vec2 q=p+v.xy/v.z*DD;vec3 kc;vec3 eS=fE;vec2 su=q+sunT.xy/max(sunT.z,.05)*DD;float shd=(sunT.z>0.&&su.y<hd&&su.y>(ty>.5?.1:pa))?.95:.42;fN=N;fR=.85;fM=0.;
    if(q.y>hd){float zt=(hd-p.y)/max(v.y,.001);kc=vec3(.50,.49,.46)*.34;if(K>6.5||hs(id+4.)<.3){vec2 hp=vec2(p.x+v.x*zt-BW*.5,v.z*zt-.7);fE+=vec3(1.,.9,.72)*nit*(K>6.5?1.7:0.)*smoothstep(.22,.1,length(hp));kc+=vec3(1.,.85,.6)*0.;}}
    else if(q.y<0.)kc=vec3(.30,.30,.29)*shd;
-   else{float qx=q.x-floor(q.x/BW)*BW;float bi=floor(q.x/BW);vec3 id2=id+vec3(bi,0.,0.);kc=bc*.8*shd*mix(.6,1.,smoothstep(hd,hd-1.,q.y));vec2 q2=vec2(qx,q.y);
+   else{float qx=q.x-floor(q.x/BW)*BW;float bi=floor(q.x/BW);vec3 id2=id+vec3(bi,0.,0.);kc=(K>6.5?mix(bc,vec3(.52,.50,.46),.62):bc)*.8*max(shd,.55)*mix(.6,1.,smoothstep(hd,hd-1.,q.y));vec2 q2=vec2(qx,q.y);
     if(K<6.5){vec4 o2=vec4(.32,.06,2.62,2.02);if(q2.x>o2.x&&q2.x<o2.z&&q2.y>o2.y&&q2.y<o2.w)glass(q2,o2,2.,0.,0.,v,d,N,Tn,pw,id2,fc,BW,hd,shd,f0*.6,pr,kc,1.);else if(q2.x>2.68&&q2.y<.62&&hs(id2+1.)<.7){kc=vec3(.66,.66,.62)*shd;float r=length(q2-vec2(2.98,.33));kc*=r<.21?.35+.3*step(.5,fract(r*22.)):1.;}
      if(abs(v.x)>0.&&mod(lb+bi,2.)==0.&&q2.x<.05)kc=vec3(.55,.55,.52)*shd;}
     else{vec3 dk=hs(vec3(sd0,7.,7.))<.5?vec3(.17,.12,.09):vec3(.20,.24,.26);float dd=bx2(q2,vec4(.45,.03,1.32,2.03),pw);kc=mix(kc,dk*shd,dd);kc=mix(kc,vec3(.6),bx2(q2,vec4(1.2,.9,1.24,1.15),pw));vec4 o2=vec4(1.75,1.05,2.75,1.95);if(q2.x>o2.x&&q2.x<o2.z&&q2.y>o2.y&&q2.y<o2.w){glass(q2,o2,2.,0.,0.,v,d,N,Tn,pw,id2,fc,BW,hd,shd,f0*.6,pr*.6,kc,1.);kc+=vec3(.12)*step(.72,fract(q2.x*9.));}fE+=kc*vec3(1.,.86,.62)*nit*1.3;}}

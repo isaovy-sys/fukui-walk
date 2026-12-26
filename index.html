@@ -48,9 +48,21 @@ body:not(.car) .cr,body.car .wk,body.wait .hud{display:none!important}
 @media(prefers-reduced-motion:reduce){#msg{transition:none}}
 :focus-visible{outline:3px solid #ffd84a;outline-offset:2px}
 details{font-size:13px;margin-top:8px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center}details p{overflow-wrap:anywhere}@media (orientation:landscape){body.car #top{max-width:26vw;padding:6px 9px}body.car #road,body.car #near{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.car #road{font-size:clamp(12px,1.95vw,17px)}}
+#guide{background:#08356bf2;display:flex;align-items:center;gap:9px;position:fixed;top:calc(12px + var(--st));left:calc(12px + var(--sl));max-width:min(365px,calc(100vw - 158px - var(--sl) - var(--sr)));padding:7px 11px;pointer-events:none}
+#guide[hidden],#routeOff[hidden],body.guided #top{display:none}
+#guide>div{min-width:0}#turn{font:800 29px sans-serif;color:#6be9ff}#action,#goal{display:block;font-size:16px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#goal{font-size:12px;color:#eefbff;white-space:normal;overflow-wrap:anywhere}
+#routeNow{color:#80eeff}#routeOff{padding:8px 14px;border-radius:6px;background:#ad442c;margin-top:6px}
+#categories button,#courses button{min-height:36px;padding:6px 10px;font-size:14px;border:1px solid #ffffff6b;border-radius:7px;touch-action:pan-y}
+#categories button.on{background:#ffe075;color:#0a3158}
+#findPlace{padding:10px 12px;border:0;border-radius:6px;font-size:16px;width:100%;color:#122d49;background:#f5faff;margin:9px 0}
+#tourBox{padding:10px 0}#tourBox summary{font-weight:700;color:#ffde67;cursor:pointer}#courses{margin:10px 0 0}
+#menu header{position:sticky;top:0;background:#0b2a5c;z-index:2;padding:5px 0}
+@media(orientation:landscape){#guide{max-width:25vw;padding:5px 7px;gap:4px}#turn{font-size:22px}#action{font-size:14px}#goal{font-size:11px}}
 </style>
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script></head>
 <body class="wait"><canvas id="c"></canvas>
+<div id="guide" class="sign hud" hidden><span id="turn"></span><div><b id="action"></b><span id="goal"></span></div></div>
 <div id="top" class="sign hud"><div id="road">福井駅前</div><div id="near"></div></div>
 <button id="map" class="hud" aria-label="地図と行き先を開く"><canvas width="232" height="232"></canvas></button>
 <button id="tm" class="r hud" aria-label="季節と天気">春<br>昼</button>
@@ -61,7 +73,7 @@ details{font-size:13px;margin-top:8px}summary{cursor:pointer;min-height:44px;dis
 <button id="gas" class="r hud cr">アクセル</button><button id="brk" class="r hud cr">ブレーキ<br>バック</button><button id="off" class="r hud cr">降りる</button><button id="view" class="r hud cr">運転席</button>
 <div id="spd" class="hud cr"><b>0</b> <span>km/h</span></div>
 <div id="msg" class="sign" role="status"></div>
-<div id="menu"><div><header><h1>どこへ行く？</h1><button id="close">もどる</button></header><canvas id="big"></canvas><p id="cnt"></p><ul id="pl"></ul>
+<div id="menu"><div><header><h1>どこへ行く？</h1><button id="close">もどる</button></header><div id="routeNow"></div><button id="routeOff" hidden>案内を終了</button><details id="tourBox"><summary>ドライブ・観光コースを選ぶ</summary><div class="opt" id="courses"></div></details><canvas id="big"></canvas><p id="cnt"></p><div id="categories" class="opt"></div><input type="search" id="findPlace" placeholder="行き先を検索" aria-label="行き先を検索"><ul id="pl"></ul>
 <h2 style="font-size:17px;margin:16px 0 8px">画質</h2><div class="opt" id="ql"><button data-q="0">軽い</button><button data-q="1">ふつう</button><button data-q="2">きれい</button></div>
 <p style="margin-top:16px">建物や道、線路、川、地形は地図をもとに再構成しました。信号の位置や点灯時間、店先の一部はゲーム用の推定です。福井駅、電車通り、片町、越前開発駅などは写真を手本に作りました。そのほかの建物の壁や窓、家の塀や車、人や音は想像で作っています。</p>
 <p>地図データ：© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap の協力者</a>（ODbL）／<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a>（全国最新写真・標高・ベクトルタイルを加工して作成）</p><details><summary>3Dモデル・素材の作者</summary><p>車・人・自販機など（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、Objaverse / Sketchfab より。軽くして色や形を加工）：Suzuki Carry Minivan＝ProPolyModels／Honda Acty Ha3＝mr.rip／Suzuki Swift＝CasacadeOperations／Mazda 3 Hatchback＝Antonis_zks／Mazda 3 Sedan＝Bandit.545／Nissan Leaf 2018＝yokada000／Toyota Prius＝AirplaneChef／Nissan Sylphy＝a0930582398／Toyota Crown＝fauziskecthfab／Mazda CX-5＝tnnv／Honda HRV＝timadrianh／Isuzu Erga Mio bus＝own.guest／Japanese Vending Machine＝filadog／Red Japanese Vending Machine・Aircon Units＝tokyo45otaku／Business Man＝manoeldarochadeoliveira／Asian Woman＝amirbaradaranstudios</p><p>空・壁・道の写真素材：<a href="https://polyhaven.com/">Poly Haven</a>（CC0）</p></details></div></div>
